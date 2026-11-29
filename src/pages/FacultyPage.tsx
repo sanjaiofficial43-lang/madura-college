@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Users, Search, Award, Mail, BookOpen, GraduationCap, CheckCircle2 } from 'lucide-react';
+import { Search, Mail } from 'lucide-react';
 import { PageId } from '../types';
 import { DEPARTMENTS } from '../data/collegeData';
 
@@ -7,7 +7,7 @@ interface FacultyPageProps {
   onNavigate: (page: PageId) => void;
 }
 
-export const FacultyPage: React.FC<FacultyPageProps> = ({ onNavigate }) => {
+export const FacultyPage: React.FC<FacultyPageProps> = ({ onNavigate: _onNavigate }) => {
   const [search, setSearch] = useState('');
   const [selectedDept, setSelectedDept] = useState('all');
 
@@ -38,35 +38,35 @@ export const FacultyPage: React.FC<FacultyPageProps> = ({ onNavigate }) => {
   }, [search, selectedDept]);
 
   return (
-    <div className="py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-10">
+    <div className="py-10 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-10 font-sans">
       <div className="text-center space-y-4 max-w-3xl mx-auto">
-        <span className="text-xs font-mono tracking-widest text-neoncyan uppercase font-bold px-3 py-1 rounded-full bg-electric/15 border border-electric/30">
+        <span className="inline-block text-xs font-sans tracking-wider text-navy uppercase font-bold px-3.5 py-1.5 rounded-full bg-navy-surface border border-navy/20">
           Faculty Directory & Research Mentors
         </span>
-        <h1 className="text-3xl sm:text-5xl font-display font-bold text-white">
+        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-sans font-extrabold text-navy tracking-tight">
           Our Distinguished Faculty
         </h1>
-        <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+        <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
           Over 220+ accomplished scholars, authors, and recognized Ph.D. supervisors committed to academic rigor, empirical scholarship, and student mentorship.
         </p>
 
         {/* Filter Controls */}
         <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
           <div className="relative w-full max-w-md">
-            <Search className="w-4 h-4 text-neoncyan absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search faculty by name or specialization..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white placeholder-slate-400 text-xs focus:outline-none focus:border-neoncyan/50"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 text-xs sm:text-sm font-medium focus:outline-none focus:border-navy focus:ring-2 focus:ring-navy/15"
             />
           </div>
 
           <select
             value={selectedDept}
             onChange={(e) => setSelectedDept(e.target.value)}
-            className="px-3.5 py-2.5 rounded-xl bg-midnight border border-white/10 text-white text-xs focus:outline-none focus:border-neoncyan"
+            className="w-full sm:w-auto px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 text-xs sm:text-sm font-medium focus:outline-none focus:border-navy focus:ring-2 focus:ring-navy/15"
           >
             <option value="all">All Departments</option>
             {DEPARTMENTS.map(d => (
@@ -79,39 +79,41 @@ export const FacultyPage: React.FC<FacultyPageProps> = ({ onNavigate }) => {
       {/* Faculty Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filteredFaculty.map((fac, idx) => (
-          <div key={idx} className="glass-panel glass-panel-hover rounded-2xl p-6 border border-white/10 flex flex-col justify-between group">
+          <div key={idx} className="clean-card p-6 flex flex-col justify-between group">
             <div className="space-y-3">
               <div className="flex items-start justify-between">
-                <div className="w-12 h-12 rounded-xl bg-electric/20 text-neoncyan border border-electric/30 flex items-center justify-center font-bold font-display text-lg">
+                <div className="w-12 h-12 rounded-xl bg-navy text-gold border border-navy-light flex items-center justify-center font-bold font-sans text-lg shadow-sm">
                   {fac.name.split(' ').pop()?.[0] || 'M'}
                 </div>
                 {fac.isGuide && (
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                  <span className="text-[11px] font-sans font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                     Ph.D. Supervisor
                   </span>
                 )}
               </div>
 
               <div>
-                <h3 className="text-base font-bold text-white group-hover:text-neoncyan transition-colors">
+                <h3 className="text-base sm:text-lg font-bold text-navy group-hover:text-gold-dark transition-colors">
                   {fac.name}
                 </h3>
-                <p className="text-xs font-mono text-neoncyan mt-0.5">{fac.qual}</p>
-                <p className="text-xs font-semibold text-slate-300 mt-1">{fac.role}</p>
-                <p className="text-[11px] font-mono text-slate-400">{fac.dept}</p>
+                <p className="text-xs font-semibold text-gold-dark mt-0.5">{fac.qual}</p>
+                <p className="text-xs sm:text-sm font-semibold text-slate-800 mt-1">{fac.role}</p>
+                <p className="text-xs font-medium text-slate-600">{fac.dept}</p>
               </div>
 
-              <div className="pt-2 border-t border-white/10 text-xs text-slate-300">
-                <span className="text-slate-400 block text-[10px] font-mono uppercase">Thrust Area / Specialization:</span>
+              <div className="pt-3 border-t border-slate-200 text-xs sm:text-sm text-slate-700">
+                <span className="text-navy font-bold block text-[11px] font-sans uppercase tracking-wider">
+                  Thrust Area / Specialization:
+                </span>
                 <span className="mt-0.5 block">{fac.spec}</span>
               </div>
             </div>
 
-            <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-xs">
-              <span className="text-slate-400 font-mono text-[11px]">{fac.exp}+ Years Exp</span>
+            <div className="mt-6 pt-4 border-t border-slate-200 flex items-center justify-between text-xs">
+              <span className="text-slate-600 font-semibold">{fac.exp}+ Years Exp</span>
               <a
                 href={`mailto:${fac.email}`}
-                className="text-neoncyan hover:underline flex items-center space-x-1 font-mono text-[11px]"
+                className="text-navy hover:text-gold-dark font-bold flex items-center space-x-1 transition-colors"
               >
                 <Mail className="w-3.5 h-3.5" />
                 <span>Contact</span>

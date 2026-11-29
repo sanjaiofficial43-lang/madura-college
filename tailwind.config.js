@@ -32,10 +32,10 @@ export default {
         }
       },
       fontFamily: {
-        serif: ['Georgia', 'Cambria', 'serif'],
-        display: ['Cinzel', 'Playfair Display', 'serif'],
+        serif: ['Merriweather', 'Georgia', 'Cambria', 'serif'],
+        display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
         sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
-        mono: ['JetBrains Mono', 'monospace'],
+        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       boxShadow: {
         'card': '0 2px 12px -2px rgba(0, 33, 71, 0.08), 0 1px 4px -1px rgba(0, 33, 71, 0.04)',

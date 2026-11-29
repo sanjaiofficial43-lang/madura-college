@@ -1,5 +1,4 @@
 import React from 'react';
-import { FlaskConical, BookOpen, Award, CheckCircle2, ChevronRight, FileText, Globe, ExternalLink } from 'lucide-react';
 import { PageId } from '../types';
 
 interface ResearchPageProps {
@@ -20,54 +19,54 @@ export const ResearchPage: React.FC<ResearchPageProps> = ({ onNavigate }) => {
   ];
 
   return (
-    <div className="py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-12">
+    <div className="py-10 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-12 font-sans">
       {/* Header */}
       <div className="text-center space-y-4 max-w-3xl mx-auto">
-        <span className="text-xs font-mono tracking-widest text-neoncyan uppercase font-bold px-3 py-1 rounded-full bg-electric/15 border border-electric/30">
+        <span className="inline-block text-xs font-sans tracking-wider text-navy uppercase font-bold px-3.5 py-1.5 rounded-full bg-navy-surface border border-navy/20">
           DST-FIST Supported Innovation
         </span>
-        <h1 className="text-3xl sm:text-5xl font-display font-bold text-white">
+        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-sans font-extrabold text-navy tracking-tight">
           Research & Innovation Ecosystem
         </h1>
-        <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+        <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
           Propelling Southern Tamil Nadu into advanced scientific and social inquiry with 9 recognized Ph.D. centers, central grants, and peer-reviewed international publications.
         </p>
       </div>
 
       {/* Metrics Banner */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="p-6 rounded-2xl glass-panel border border-electric/30 text-center">
-          <span className="text-3xl sm:text-4xl font-extrabold font-display text-white">9</span>
-          <span className="text-xs font-mono text-neoncyan block mt-1">Ph.D. Research Centers</span>
+        <div className="p-6 clean-card text-center">
+          <span className="text-3xl sm:text-4xl font-extrabold font-sans text-navy">9</span>
+          <span className="text-xs font-sans font-semibold text-gold-dark block mt-1">Ph.D. Research Centers</span>
         </div>
-        <div className="p-6 rounded-2xl glass-panel border border-electric/30 text-center">
-          <span className="text-3xl sm:text-4xl font-extrabold font-display text-neoncyan">600+</span>
-          <span className="text-xs font-mono text-slate-300 block mt-1">Indexed Publications</span>
+        <div className="p-6 clean-card text-center">
+          <span className="text-3xl sm:text-4xl font-extrabold font-sans text-navy">600+</span>
+          <span className="text-xs font-sans font-semibold text-slate-600 block mt-1">Indexed Publications</span>
         </div>
-        <div className="p-6 rounded-2xl glass-panel border border-electric/30 text-center">
-          <span className="text-3xl sm:text-4xl font-extrabold font-display text-white">45+</span>
-          <span className="text-xs font-mono text-neoncyan block mt-1">Approved Research Guides</span>
+        <div className="p-6 clean-card text-center">
+          <span className="text-3xl sm:text-4xl font-extrabold font-sans text-navy">45+</span>
+          <span className="text-xs font-sans font-semibold text-gold-dark block mt-1">Approved Research Guides</span>
         </div>
-        <div className="p-6 rounded-2xl glass-panel border border-electric/30 text-center">
-          <span className="text-3xl sm:text-4xl font-extrabold font-display text-neoncyan">165+</span>
-          <span className="text-xs font-mono text-slate-300 block mt-1">Doctoral Scholars</span>
+        <div className="p-6 clean-card text-center">
+          <span className="text-3xl sm:text-4xl font-extrabold font-sans text-navy">165+</span>
+          <span className="text-xs font-sans font-semibold text-slate-600 block mt-1">Doctoral Scholars</span>
         </div>
       </div>
 
       {/* 9 Ph.D. Research Centers Cards */}
       <div className="space-y-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <span className="text-xs font-mono text-neoncyan uppercase tracking-wider font-bold">
+            <span className="text-xs font-sans text-gold-dark uppercase tracking-widest font-bold block">
               MKU Recognized Centers
             </span>
-            <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mt-1">
+            <h2 className="text-2xl sm:text-3xl font-sans font-bold text-navy mt-1">
               Recognized Ph.D. Research Departments
             </h2>
           </div>
           <button
             onClick={() => onNavigate('admissions')}
-            className="mt-4 md:mt-0 px-4 py-2 rounded-xl bg-electric hover:bg-electric-hover text-white text-xs font-semibold"
+            className="px-5 py-2.5 rounded-xl bg-navy hover:bg-navy-light text-white text-xs sm:text-sm font-semibold transition-all shadow-sm self-start md:self-auto"
           >
             Apply for Ph.D. Common Entrance
           </button>
@@ -75,30 +74,30 @@ export const ResearchPage: React.FC<ResearchPageProps> = ({ onNavigate }) => {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {researchCentres.map((rc, idx) => (
-            <div key={idx} className="glass-panel rounded-2xl p-6 border border-white/10 hover:border-neoncyan/40 transition-all flex flex-col justify-between group">
+            <div key={idx} className="clean-card p-6 flex flex-col justify-between group">
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-electric/20 text-neoncyan border border-electric/30">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-sans font-semibold px-2.5 py-0.5 rounded bg-navy-surface text-navy border border-navy/15">
                     {rc.grant}
                   </span>
-                  <span className="text-xs font-mono text-slate-400">
+                  <span className="text-xs font-medium text-slate-600">
                     {rc.guides} Supervisors
                   </span>
                 </div>
 
-                <h3 className="text-base font-bold text-white group-hover:text-neoncyan transition-colors">
+                <h3 className="text-base sm:text-lg font-bold text-navy group-hover:text-gold-dark transition-colors">
                   {rc.name}
                 </h3>
 
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  <strong className="text-white block font-mono text-[10px] uppercase text-neoncyan mb-0.5">Thrust Areas:</strong>
+                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                  <strong className="block text-[11px] font-sans uppercase text-gold-dark tracking-wider mb-0.5">Thrust Areas:</strong>
                   {rc.focus}
                 </p>
               </div>
 
-              <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-xs font-mono text-slate-400">
+              <div className="mt-6 pt-4 border-t border-slate-200 flex items-center justify-between text-xs font-medium text-slate-600">
                 <span>{rc.scholars} Enrolled Scholars</span>
-                <span className="text-neoncyan font-semibold">Active Hub</span>
+                <span className="text-emerald-700 font-bold">Active Hub</span>
               </div>
             </div>
           ))}
@@ -106,34 +105,34 @@ export const ResearchPage: React.FC<ResearchPageProps> = ({ onNavigate }) => {
       </div>
 
       {/* Central Instrumentation & Facilities */}
-      <div className="glass-panel rounded-3xl p-8 sm:p-12 border border-electric/30 space-y-6">
-        <h3 className="text-xl sm:text-2xl font-bold font-display text-white">
+      <div className="clean-card p-6 sm:p-10 space-y-6">
+        <h3 className="text-xl sm:text-2xl font-bold font-sans text-navy">
           Major Research Instrumentation Facilities
         </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs text-slate-300">
-          <div className="p-4 rounded-xl bg-midnight/70 border border-white/10 space-y-1">
-            <h4 className="font-bold text-white">UV-Vis-NIR Spectrophotometer</h4>
-            <p className="text-slate-400">Optical characterization, bandgap estimation, and photochemical kinetic studies.</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs sm:text-sm">
+          <div className="p-4 rounded-xl bg-surface-alt border border-slate-200 space-y-1.5">
+            <h4 className="font-bold text-navy">UV-Vis-NIR Spectrophotometer</h4>
+            <p className="text-slate-700">Optical characterization, bandgap estimation, and photochemical kinetic studies.</p>
           </div>
-          <div className="p-4 rounded-xl bg-midnight/70 border border-white/10 space-y-1">
-            <h4 className="font-bold text-white">FT-IR Spectrometer (Shimadzu)</h4>
-            <p className="text-slate-400">Organic functional group identification and polymer coordination analysis.</p>
+          <div className="p-4 rounded-xl bg-surface-alt border border-slate-200 space-y-1.5">
+            <h4 className="font-bold text-navy">FT-IR Spectrometer (Shimadzu)</h4>
+            <p className="text-slate-700">Organic functional group identification and polymer coordination analysis.</p>
           </div>
-          <div className="p-4 rounded-xl bg-midnight/70 border border-white/10 space-y-1">
-            <h4 className="font-bold text-white">Thin Film Spray Pyrolysis Unit</h4>
-            <p className="text-slate-400">Automated micro-controlled chemical spray coating for semiconductor devices.</p>
+          <div className="p-4 rounded-xl bg-surface-alt border border-slate-200 space-y-1.5">
+            <h4 className="font-bold text-navy">Thin Film Spray Pyrolysis Unit</h4>
+            <p className="text-slate-700">Automated micro-controlled chemical spray coating for semiconductor devices.</p>
           </div>
-          <div className="p-4 rounded-xl bg-midnight/70 border border-white/10 space-y-1">
-            <h4 className="font-bold text-white">Plant Tissue Culture Sterile Suites</h4>
-            <p className="text-slate-400">Micropropagation and genetic conservation of rare Western Ghats flora.</p>
+          <div className="p-4 rounded-xl bg-surface-alt border border-slate-200 space-y-1.5">
+            <h4 className="font-bold text-navy">Plant Tissue Culture Sterile Suites</h4>
+            <p className="text-slate-700">Micropropagation and genetic conservation of rare Western Ghats flora.</p>
           </div>
-          <div className="p-4 rounded-xl bg-midnight/70 border border-white/10 space-y-1">
-            <h4 className="font-bold text-white">Computational AI & Modeling Hub</h4>
-            <p className="text-slate-400">GPU workstations with MATLAB, Python, and R for econometric & physical simulations.</p>
+          <div className="p-4 rounded-xl bg-surface-alt border border-slate-200 space-y-1.5">
+            <h4 className="font-bold text-navy">Computational AI & Modeling Hub</h4>
+            <p className="text-slate-700">GPU workstations with MATLAB, Python, and R for econometric & physical simulations.</p>
           </div>
-          <div className="p-4 rounded-xl bg-midnight/70 border border-white/10 space-y-1">
-            <h4 className="font-bold text-white">Botanical Herbarium Collection</h4>
-            <p className="text-slate-400">Archival indexed herbarium cataloging over 12,000 authenticated specimen sheets.</p>
+          <div className="p-4 rounded-xl bg-surface-alt border border-slate-200 space-y-1.5">
+            <h4 className="font-bold text-navy">Botanical Herbarium Collection</h4>
+            <p className="text-slate-700">Archival indexed herbarium cataloging over 12,000 authenticated specimen sheets.</p>
           </div>
         </div>
       </div>

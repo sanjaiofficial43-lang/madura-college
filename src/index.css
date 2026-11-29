@@ -30,31 +30,33 @@
   background: #002147;
 }
 
-/* Clean Professional Card Shadows */
-.clean-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 0.75rem;
-  box-shadow: 0 2px 8px -2px rgba(0, 33, 71, 0.06), 0 1px 4px -1px rgba(0, 33, 71, 0.04);
-  transition: all 0.25s ease-in-out;
-}
+@layer components {
+  /* Clean Professional Card Shadows */
+  .clean-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    box-shadow: 0 2px 8px -2px rgba(0, 33, 71, 0.06), 0 1px 4px -1px rgba(0, 33, 71, 0.04);
+    transition: all 0.25s ease-in-out;
+  }
 
-.clean-card:hover {
-  box-shadow: 0 12px 24px -4px rgba(0, 33, 71, 0.12), 0 4px 6px -2px rgba(0, 33, 71, 0.04);
-  transform: translateY(-2px);
-  border-color: #cbd5e1;
-}
+  .clean-card:hover {
+    box-shadow: 0 12px 24px -4px rgba(0, 33, 71, 0.12), 0 4px 6px -2px rgba(0, 33, 71, 0.04);
+    transform: translateY(-2px);
+    border-color: #cbd5e1;
+  }
 
-/* Academic Navy Headers */
-.navy-header {
-  background: linear-gradient(135deg, #002147 0%, #051b35 100%);
-  color: #ffffff;
-}
+  /* Academic Navy Headers */
+  .navy-header {
+    background: linear-gradient(135deg, #002147 0%, #051b35 100%);
+    color: #ffffff;
+  }
 
-/* Gold Accent Line */
-.gold-line {
-  height: 3px;
-  background: linear-gradient(90deg, #ff9900 0%, #fdb813 100%);
+  /* Gold Accent Line */
+  .gold-line {
+    height: 3px;
+    background: linear-gradient(90deg, #ff9900 0%, #fdb813 100%);
+  }
 }
 
 /* News & Recruiter Marquee */

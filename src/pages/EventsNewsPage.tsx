@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Bell, Calendar, ChevronRight, X, ExternalLink, Filter, Sparkles } from 'lucide-react';
+import { Calendar, ChevronRight, X } from 'lucide-react';
 import { PageId } from '../types';
 import { ANNOUNCEMENTS } from '../data/collegeData';
 
@@ -18,15 +18,15 @@ export const EventsNewsPage: React.FC<EventsNewsPageProps> = ({ onNavigate }) =>
     : ANNOUNCEMENTS.filter(a => a.category === selectedCategory);
 
   return (
-    <div className="py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-10">
+    <div className="py-10 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-10 font-sans">
       <div className="text-center space-y-4 max-w-3xl mx-auto">
-        <span className="text-xs font-mono tracking-widest text-neoncyan uppercase font-bold px-3 py-1 rounded-full bg-electric/15 border border-electric/30">
+        <span className="inline-block text-xs font-sans tracking-wider text-navy uppercase font-bold px-3.5 py-1.5 rounded-full bg-navy-surface border border-navy/20">
           Official Institutional Bulletin
         </span>
-        <h1 className="text-3xl sm:text-5xl font-display font-bold text-white">
+        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-sans font-extrabold text-navy tracking-tight">
           News, Events & Academic Circulars
         </h1>
-        <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+        <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
           Stay informed with real-time autonomous examination schedules, admissions circulars, scientific symposia, and campus events.
         </p>
 
@@ -36,10 +36,10 @@ export const EventsNewsPage: React.FC<EventsNewsPageProps> = ({ onNavigate }) =>
             <button
               key={cat}
               onClick={() => setSelectedCategory(cat)}
-              className={`px-4 py-1.5 rounded-full text-xs font-medium transition-all ${
+              className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all ${
                 selectedCategory === cat
-                  ? 'bg-electric text-white border border-neoncyan shadow-md'
-                  : 'bg-white/5 text-slate-400 hover:text-white border border-white/10'
+                  ? 'bg-navy text-white shadow-md'
+                  : 'bg-white text-slate-700 hover:text-navy border border-slate-300 hover:border-navy'
               }`}
             >
               {cat === 'all' ? 'All Bulletins' : `${cat} Notices`}
@@ -53,30 +53,30 @@ export const EventsNewsPage: React.FC<EventsNewsPageProps> = ({ onNavigate }) =>
         {filteredAnnouncements.map((item) => (
           <div
             key={item.id}
-            className="glass-panel glass-panel-hover rounded-2xl p-6 sm:p-8 border border-white/10 flex flex-col justify-between group cursor-pointer"
+            className="clean-card p-6 sm:p-8 flex flex-col justify-between group cursor-pointer"
             onClick={() => setActiveNotice(item)}
           >
             <div className="space-y-3">
-              <div className="flex items-center justify-between text-xs font-mono">
-                <span className="px-2.5 py-0.5 rounded-full bg-electric/20 text-neoncyan border border-electric/30 font-semibold">
+              <div className="flex items-center justify-between text-xs font-sans">
+                <span className="px-2.5 py-1 rounded-full bg-navy-surface text-navy border border-navy/15 font-bold">
                   {item.category}
                 </span>
-                <span className="text-slate-400 flex items-center space-x-1">
-                  <Calendar className="w-3.5 h-3.5" />
+                <span className="text-slate-600 font-medium flex items-center space-x-1">
+                  <Calendar className="w-3.5 h-3.5 text-gold-dark" />
                   <span>{item.date}</span>
                 </span>
               </div>
 
-              <h3 className="text-lg font-bold text-white group-hover:text-neoncyan transition-colors">
+              <h3 className="text-lg font-bold text-navy group-hover:text-gold-dark transition-colors leading-snug">
                 {item.title}
               </h3>
 
-              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed line-clamp-3">
+              <p className="text-sm text-slate-700 leading-relaxed line-clamp-3">
                 {item.summary}
               </p>
             </div>
 
-            <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-xs font-semibold text-neoncyan">
+            <div className="mt-6 pt-4 border-t border-slate-200 flex items-center justify-between text-xs sm:text-sm font-bold text-navy group-hover:text-gold-dark transition-colors">
               <span>Read Full Notification</span>
               <ChevronRight className="w-4 h-4 transform group-hover:translate-x-1 transition-transform" />
             </div>
@@ -86,38 +86,38 @@ export const EventsNewsPage: React.FC<EventsNewsPageProps> = ({ onNavigate }) =>
 
       {/* Detail Modal */}
       {activeNotice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-midnight/80 backdrop-blur-md">
-          <div className="relative w-full max-w-lg glass-panel rounded-3xl p-6 sm:p-8 border border-electric/40 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+          <div className="relative w-full max-w-lg bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-2xl">
             <div className="flex items-start justify-between">
-              <span className="px-3 py-1 rounded-full text-xs font-mono bg-electric/20 text-neoncyan border border-electric/30">
+              <span className="px-3 py-1 rounded-full text-xs font-sans font-bold bg-navy-surface text-navy border border-navy/20">
                 {activeNotice.category} Notice
               </span>
               <button
                 onClick={() => setActiveNotice(null)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg bg-white/5"
+                className="text-slate-500 hover:text-navy p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <h3 className="mt-4 text-xl font-bold font-display text-white">
+            <h3 className="mt-4 text-xl font-bold font-sans text-navy leading-snug">
               {activeNotice.title}
             </h3>
-            <p className="mt-1 text-xs font-mono text-neoncyan">
+            <p className="mt-1.5 text-xs font-semibold text-gold-dark">
               Published on: {activeNotice.date}
             </p>
-            <p className="mt-4 text-sm text-slate-300 leading-relaxed">
+            <p className="mt-4 text-sm text-slate-700 leading-relaxed">
               {activeNotice.summary}
             </p>
 
-            <div className="mt-6 pt-4 border-t border-white/10 flex justify-end gap-3">
+            <div className="mt-6 pt-4 border-t border-slate-200 flex justify-end gap-3">
               {activeNotice.category === 'Examination' ? (
                 <button
                   onClick={() => {
                     setActiveNotice(null);
                     onNavigate('examination');
                   }}
-                  className="px-4 py-2 rounded-xl bg-electric text-white text-xs font-semibold"
+                  className="px-5 py-2.5 rounded-xl bg-navy hover:bg-navy-light text-white text-xs sm:text-sm font-semibold"
                 >
                   Go to COE Portal
                 </button>
@@ -127,14 +127,14 @@ export const EventsNewsPage: React.FC<EventsNewsPageProps> = ({ onNavigate }) =>
                     setActiveNotice(null);
                     onNavigate('admissions');
                   }}
-                  className="px-4 py-2 rounded-xl bg-electric text-white text-xs font-semibold"
+                  className="px-5 py-2.5 rounded-xl bg-navy hover:bg-navy-light text-white text-xs sm:text-sm font-semibold"
                 >
                   Go to Admissions
                 </button>
               ) : (
                 <button
                   onClick={() => setActiveNotice(null)}
-                  className="px-4 py-2 rounded-xl bg-white/10 text-white text-xs font-semibold"
+                  className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy text-xs sm:text-sm font-semibold"
                 >
                   Close
                 </button>
