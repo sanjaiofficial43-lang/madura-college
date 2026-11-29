@@ -174,20 +174,20 @@ export const RECRUITER_LOGOS = [
 ];
 
 export const RECRUITERS = [
-  { name: "TVS Motor Company", sector: "Automotive & Engineering", tier: "Core Recruiter", tag: "TVS", color: "from-blue-900 to-red-600", badgeBg: "bg-red-50 text-red-700 border-red-200" },
-  { name: "Tata Consultancy Services", sector: "IT Services & Consulting", tier: "Day 1 Tier", tag: "TCS", color: "from-blue-700 to-indigo-800", badgeBg: "bg-blue-50 text-blue-700 border-blue-200" },
-  { name: "Cognizant Technology", sector: "Digital Systems & Cloud", tier: "Day 1 Tier", tag: "CTS", color: "from-teal-600 to-blue-700", badgeBg: "bg-teal-50 text-teal-700 border-teal-200" },
-  { name: "Wipro Technologies", sector: "Enterprise Cloud & AI", tier: "Day 1 Tier", tag: "WIPRO", color: "from-emerald-600 to-teal-700", badgeBg: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-  { name: "Infosys Limited", sector: "Digital Enterprise Suite", tier: "Day 1 Tier", tag: "INFOSYS", color: "from-indigo-600 to-blue-800", badgeBg: "bg-indigo-50 text-indigo-700 border-indigo-200" },
-  { name: "Axis Bank", sector: "Banking & Financial Services", tier: "BFSI Premier", tag: "AXIS", color: "from-rose-700 to-pink-800", badgeBg: "bg-rose-50 text-rose-700 border-rose-200" },
-  { name: "HDFC Bank", sector: "Commercial & Retail Banking", tier: "BFSI Premier", tag: "HDFC", color: "from-blue-800 to-red-700", badgeBg: "bg-sky-50 text-navy border-sky-300" },
-  { name: "ICICI Prudential", sector: "Wealth & Life Insurance", tier: "BFSI Partner", tag: "ICICI", color: "from-amber-600 to-orange-700", badgeBg: "bg-amber-50 text-amber-800 border-amber-200" },
-  { name: "Muthoot Finance", sector: "Financial Operations", tier: "BFSI Partner", tag: "MUTHOOT", color: "from-red-600 to-rose-700", badgeBg: "bg-red-50 text-red-700 border-red-200" },
-  { name: "Vee Technologies", sector: "Healthcare & Analytics", tier: "Corporate Tier", tag: "VEE TECH", color: "from-cyan-600 to-blue-700", badgeBg: "bg-cyan-50 text-cyan-800 border-cyan-200" },
-  { name: "Sutherland Global", sector: "Process & Data Systems", tier: "Corporate Tier", tag: "SUTHERLAND", color: "from-sky-700 to-navy", badgeBg: "bg-blue-50 text-navy border-blue-200" },
-  { name: "Focus Edumatics", sector: "EdTech & Learning Tech", tier: "EdTech Tier", tag: "FOCUS", color: "from-violet-600 to-purple-800", badgeBg: "bg-violet-50 text-violet-700 border-violet-200" },
-  { name: "Zoho Corporation", sector: "Product SaaS & Cloud", tier: "Product Tier", tag: "ZOHO", color: "from-red-500 via-amber-500 to-emerald-500", badgeBg: "bg-amber-50 text-amber-700 border-amber-300" },
-  { name: "L&T Technology Services", sector: "Engineering & R&D", tier: "Core Partner", tag: "L&T", color: "from-slate-700 to-navy", badgeBg: "bg-slate-100 text-slate-800 border-slate-300" }
+  { id: "tvs" as const, name: "TVS Motor Company", sector: "Automotive & Engineering", tier: "Core Recruiter", badgeBg: "bg-red-50 text-red-700 border-red-200" },
+  { id: "tcs" as const, name: "Tata Consultancy Services", sector: "IT Services & Consulting", tier: "Day 1 Tier", badgeBg: "bg-blue-50 text-blue-700 border-blue-200" },
+  { id: "cognizant" as const, name: "Cognizant Technology", sector: "Digital Systems & Cloud", tier: "Day 1 Tier", badgeBg: "bg-teal-50 text-teal-700 border-teal-200" },
+  { id: "wipro" as const, name: "Wipro Technologies", sector: "Enterprise Cloud & AI", tier: "Day 1 Tier", badgeBg: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+  { id: "infosys" as const, name: "Infosys Limited", sector: "Digital Enterprise Suite", tier: "Day 1 Tier", badgeBg: "bg-indigo-50 text-indigo-700 border-indigo-200" },
+  { id: "axis" as const, name: "Axis Bank", sector: "Banking & Financial Services", tier: "BFSI Premier", badgeBg: "bg-rose-50 text-rose-700 border-rose-200" },
+  { id: "hdfc" as const, name: "HDFC Bank", sector: "Commercial & Retail Banking", tier: "BFSI Premier", badgeBg: "bg-sky-50 text-navy border-sky-300" },
+  { id: "icici" as const, name: "ICICI Prudential", sector: "Wealth & Life Insurance", tier: "BFSI Partner", badgeBg: "bg-amber-50 text-amber-800 border-amber-200" },
+  { id: "muthoot" as const, name: "Muthoot Finance", sector: "Financial Operations", tier: "BFSI Partner", badgeBg: "bg-red-50 text-red-700 border-red-200" },
+  { id: "veetech" as const, name: "Vee Technologies", sector: "Healthcare & Analytics", tier: "Corporate Tier", badgeBg: "bg-cyan-50 text-cyan-800 border-cyan-200" },
+  { id: "sutherland" as const, name: "Sutherland Global", sector: "Process & Data Systems", tier: "Corporate Tier", badgeBg: "bg-blue-50 text-navy border-blue-200" },
+  { id: "focus" as const, name: "Focus Edumatics", sector: "EdTech & Learning Tech", tier: "EdTech Tier", badgeBg: "bg-violet-50 text-violet-700 border-violet-200" },
+  { id: "zoho" as const, name: "Zoho Corporation", sector: "Product SaaS & Cloud", tier: "Product Tier", badgeBg: "bg-amber-50 text-amber-700 border-amber-300" },
+  { id: "lt" as const, name: "L&T Technology Services", sector: "Engineering & R&D", tier: "Core Partner", badgeBg: "bg-slate-100 text-slate-800 border-slate-300" }
 ];
 
 export const PROSPECTUS_LINKS = {

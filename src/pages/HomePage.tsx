@@ -6,6 +6,7 @@ import {
   ExternalLink, Sparkles, HeartHandshake, Phone, Mail, Camera, FileText
 } from 'lucide-react';
 import { PageId } from '../types';
+import { CompanyLogo } from '../components/CompanyLogo';
 import { 
   COLLEGE_INFO, COLLEGE_TIMING, THIRUKKURAL_TODAY, 
   TODAY_DAY_ORDER, LEADERSHIP, INFRASTRUCTURE_PHOTOS, INSTITUTIONAL_PILLARS,
@@ -517,20 +518,20 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenPortals })
                   className="w-64 sm:w-72 bg-white rounded-xl p-3.5 border border-slate-200 shadow-xs hover:shadow-md hover:border-gold transition-all flex items-center space-x-3 group cursor-pointer"
                   onClick={() => onNavigate('placements')}
                 >
-                  <div className={`w-12 h-12 rounded-lg bg-gradient-to-br ${recruiter.color} text-white font-black text-xs font-mono flex items-center justify-center shadow-xs shrink-0 group-hover:scale-105 transition-transform`}>
-                    {recruiter.tag}
+                  <div className="w-12 h-12 rounded-xl bg-white border border-slate-200 p-1.5 flex items-center justify-center shadow-xs shrink-0 group-hover:scale-105 transition-transform">
+                    <CompanyLogo id={recruiter.id} className="w-9 h-9" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">
+                      <span className="text-[10px] font-sans font-bold uppercase tracking-wider text-slate-600">
                         {recruiter.tier}
                       </span>
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                     </div>
-                    <h4 className="font-bold text-xs text-navy truncate font-display mt-0.5 group-hover:text-gold-dark transition-colors">
+                    <h4 className="font-bold text-sm text-navy truncate mt-0.5 group-hover:text-gold-dark transition-colors">
                       {recruiter.name}
                     </h4>
-                    <p className="text-[10px] text-slate-500 truncate mt-0.5">
+                    <p className="text-[11px] text-slate-600 truncate mt-0.5">
                       {recruiter.sector}
                     </p>
                   </div>
@@ -548,20 +549,20 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenPortals })
                   className="w-64 sm:w-72 bg-white rounded-xl p-3.5 border border-slate-200 shadow-xs hover:shadow-md hover:border-gold transition-all flex items-center space-x-3 group cursor-pointer"
                   onClick={() => onNavigate('placements')}
                 >
-                  <div className={`w-12 h-12 rounded-lg bg-gradient-to-br ${recruiter.color} text-white font-black text-xs font-mono flex items-center justify-center shadow-xs shrink-0 group-hover:scale-105 transition-transform`}>
-                    {recruiter.tag}
+                  <div className="w-12 h-12 rounded-xl bg-white border border-slate-200 p-1.5 flex items-center justify-center shadow-xs shrink-0 group-hover:scale-105 transition-transform">
+                    <CompanyLogo id={recruiter.id} className="w-9 h-9" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">
+                      <span className="text-[10px] font-sans font-bold uppercase tracking-wider text-slate-600">
                         {recruiter.tier}
                       </span>
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                     </div>
-                    <h4 className="font-bold text-xs text-navy truncate font-display mt-0.5 group-hover:text-gold-dark transition-colors">
+                    <h4 className="font-bold text-sm text-navy truncate mt-0.5 group-hover:text-gold-dark transition-colors">
                       {recruiter.name}
                     </h4>
-                    <p className="text-[10px] text-slate-500 truncate mt-0.5">
+                    <p className="text-[11px] text-slate-600 truncate mt-0.5">
                       {recruiter.sector}
                     </p>
                   </div>

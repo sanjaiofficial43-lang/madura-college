@@ -1,6 +1,7 @@
 import React from 'react';
 import { Briefcase, Building2, TrendingUp, Award, CheckCircle2, Phone, Mail, ArrowRight } from 'lucide-react';
 import { PageId } from '../types';
+import { CompanyLogo } from '../components/CompanyLogo';
 import { PLACEMENTS, RECRUITERS, RECRUITER_LOGOS } from '../data/collegeData';
 
 interface PlacementsPageProps {
@@ -93,8 +94,11 @@ export const PlacementsPage: React.FC<PlacementsPageProps> = ({ onNavigate }) =>
         </h3>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
           {RECRUITERS.map((r, idx) => (
-            <div key={idx} className="clean-card p-4 text-center space-y-1">
-              <span className="text-[10px] font-mono font-bold text-navy uppercase px-2 py-0.5 rounded bg-slate-100 inline-block mb-1">
+            <div key={idx} className="clean-card p-4 text-center space-y-2 flex flex-col items-center">
+              <div className="w-12 h-12 rounded-xl bg-surface-alt border border-slate-200 p-1.5 flex items-center justify-center shadow-2xs">
+                <CompanyLogo id={r.id} className="w-9 h-9" />
+              </div>
+              <span className="text-[10px] font-mono font-bold text-navy uppercase px-2 py-0.5 rounded bg-slate-100 inline-block">
                 {r.tier}
               </span>
               <h4 className="text-xs sm:text-sm font-bold text-navy">{r.name}</h4>
