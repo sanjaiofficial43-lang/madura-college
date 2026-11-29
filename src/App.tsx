@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ArrowUp } from 'lucide-react';
 import { PageId } from './types';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
@@ -38,10 +39,17 @@ export const App: React.FC = () => {
   const [isPortalsOpen, setIsPortalsOpen] = useState(false);
   const [isQuickFinderOpen, setIsQuickFinderOpen] = useState(false);
   const [fontScale, setFontScale] = useState<'normal' | 'large' | 'larger'>('normal');
+  const [showBackToTop, setShowBackToTop] = useState(false);
+
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.documentElement.scrollTo({ top: 0, behavior: 'smooth' });
+    document.body.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const handleNavigate = (page: PageId) => {
     setCurrentPage(page);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollToTop();
   };
 
   useEffect(() => {
@@ -51,8 +59,17 @@ export const App: React.FC = () => {
         setIsSearchOpen((prev) => !prev);
       }
     };
+    const handleScroll = () => {
+      const y = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+      setShowBackToTop(y > 350);
+    };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('scroll', handleScroll);
+    };
   }, []);
 
   const renderCurrentPage = () => {
@@ -160,7 +177,19 @@ export const App: React.FC = () => {
         onNavigate={handleNavigate}
       />
 
-      {/* 7. Accessibility Font Scaling Widget */}
+      {/* 7. Floating Back to Top & Accessibility Font Scaling Widget */}
+      {showBackToTop && (
+        <button
+          type="button"
+          onClick={scrollToTop}
+          className="fixed bottom-20 left-4 sm:bottom-14 sm:left-4 z-40 px-3 py-2 rounded-full bg-navy hover:bg-gold hover:text-navy text-white border border-gold/50 shadow-lg text-xs font-bold flex items-center space-x-1.5 transition-all active:scale-95 touch-manipulation"
+          aria-label="Scroll Back to Top"
+          title="Back to Top"
+        >
+          <ArrowUp className="w-3.5 h-3.5" />
+          <span>Back to Top</span>
+        </button>
+      )}
       <aside aria-label="Accessibility controls" className="fixed bottom-4 left-4 z-40 hidden sm:flex items-center space-x-1 bg-white px-2.5 py-1.5 rounded-full border border-slate-300 text-xs text-slate-600 font-mono shadow-md">
         <span className="text-[10px] text-navy font-bold uppercase mr-1">Font:</span>
         <button

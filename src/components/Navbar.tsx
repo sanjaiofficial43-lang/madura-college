@@ -131,8 +131,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Primary Academic Navigation Strip for Desktop */}
       <nav className="hidden xl:block bg-navy border-t-2 border-gold shadow-md">
-        <div className="max-w-7xl mx-auto px-4 flex items-center justify-between">
-          <div className="flex items-center space-x-0.5">
+        <div className="max-w-[1440px] mx-auto px-3 flex flex-wrap items-center justify-between gap-y-0.5">
+          <div className="flex flex-wrap items-center gap-0.5">
             {navMenuItems.map((item) => (
               <div 
                 key={item.id} 
@@ -146,16 +146,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                       handleNavClick(item.page);
                     }
                   }}
-                  className={`flex items-center space-x-1 px-3 py-3 text-xs font-semibold tracking-wide transition-all uppercase font-sans ${
+                  className={`flex items-center space-x-1 px-2 py-2.5 text-[11px] font-semibold tracking-wide transition-all uppercase font-sans whitespace-nowrap ${
                     currentPage === item.id || (item.page && currentPage === item.page)
                       ? 'bg-navy-deep text-gold border-b-2 border-gold font-bold'
                       : item.highlight
-                      ? 'text-white bg-crimson hover:bg-red-700 px-3.5'
+                      ? 'text-white bg-crimson hover:bg-red-700 px-2.5'
                       : 'text-white hover:bg-navy-light hover:text-gold'
                   }`}
                 >
                   <span>{item.label}</span>
-                  {item.hasDropdown && <ChevronDown className="w-3 h-3 opacity-80" />}
+                  {item.hasDropdown && <ChevronDown className="w-3 h-3 opacity-80 shrink-0" />}
                 </button>
 
                 {/* Dropdown Menu */}
