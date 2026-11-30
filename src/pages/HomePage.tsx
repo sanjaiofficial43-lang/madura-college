@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { 
   ArrowRight, Award, ShieldCheck, GraduationCap, 
-  BookOpen, Building2, ChevronRight, FlaskConical, Users, 
+  BookOpen, Building2, ChevronRight, ChevronLeft, FlaskConical, Users, 
   CheckCircle2, Calendar, Briefcase, Trophy, Clock, Download,
   ExternalLink, Sparkles, HeartHandshake, Phone, Mail, Camera, FileText
 } from 'lucide-react';
@@ -22,7 +22,164 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenPortals })
   const [activeProgrammeTab, setActiveProgrammeTab] = useState<'UG' | 'PG' | 'Ph.D.'>('UG');
   const [selectedMilestone, setSelectedMilestone] = useState(0);
 
-  const filteredProgrammes = PROGRAMMES.filter(p => p.level === activeProgrammeTab).slice(0, 6);
+  // Scroll-pinned course slider state & refs
+  const courseSectionRef = useRef<HTMLElement>(null);
+  const courseStickyRef = useRef<HTMLDivElement>(null);
+  const courseViewportRef = useRef<HTMLDivElement>(null);
+  const courseTrackRef = useRef<HTMLDivElement>(null);
+  const [slideOffset, setSlideOffset] = useState(0);
+  const [maxSlideScroll, setMaxSlideScroll] = useState(0);
+  const [stickyTopPx, setStickyTopPx] = useState(130);
+  const [stickyPanelHeight, setStickyPanelHeight] = useState(0);
+  const [isDraggingCourses, setIsDraggingCourses] = useState(false);
+  const dragStateRef = useRef<{ startX: number; lastX: number }>({
+    startX: 0,
+    lastX: 0,
+  });
+
+  const filteredProgrammes = PROGRAMMES.filter(p => p.level === activeProgrammeTab);
+  const isPinnedActive = maxSlideScroll > 40;
+  const scrollRunway = isPinnedActive ? Math.max(700, Math.min(2000, Math.round(maxSlideScroll * 0.85))) : 0;
+
+  const measureLayout = useCallback(() => {
+    const header = document.querySelector('header');
+    if (header) {
+      setStickyTopPx(Math.round(header.getBoundingClientRect().height) + 6);
+    }
+    if (courseStickyRef.current) {
+      setStickyPanelHeight(courseStickyRef.current.offsetHeight);
+    }
+    if (!courseViewportRef.current || !courseTrackRef.current) return 0;
+    const max = Math.max(0, courseTrackRef.current.scrollWidth - courseViewportRef.current.clientWidth);
+    setMaxSlideScroll(max);
+    return max;
+  }, []);
+
+  // Recalculate slider bounds, navbar offset, and sticky panel height on tab change or resize
+  useEffect(() => {
+    const rafId = requestAnimationFrame(() => {
+      const max = measureLayout();
+      setSlideOffset((prev) => Math.min(prev, max));
+    });
+    const handleResize = () => {
+      const max = measureLayout();
+      setSlideOffset((prev) => Math.min(prev, max));
+    };
+    window.addEventListener('resize', handleResize);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [activeProgrammeTab, measureLayout]);
+
+  // Reset slide to start of pinned runway when switching UG / PG / Ph.D. tab
+  const handleTabChange = (tab: 'UG' | 'PG' | 'Ph.D.') => {
+    setActiveProgrammeTab(tab);
+    setSlideOffset(0);
+    if (courseSectionRef.current) {
+      const outerRect = courseSectionRef.current.getBoundingClientRect();
+      if (outerRect.top < stickyTopPx) {
+        const pinStartPageY = window.scrollY + outerRect.top - stickyTopPx;
+        window.scrollTo({ top: Math.max(0, pinStartPageY), behavior: 'smooth' });
+      }
+    }
+  };
+
+  // Drive horizontal course slide smoothly across the exact pinned sticky runway
+  useEffect(() => {
+    let ticking = false;
+
+    const updateSlideOnScroll = () => {
+      ticking = false;
+      if (!courseSectionRef.current || !courseViewportRef.current || !courseTrackRef.current) return;
+      const max = Math.max(0, courseTrackRef.current.scrollWidth - courseViewportRef.current.clientWidth);
+      setMaxSlideScroll(max);
+      if (max <= 40) {
+        setSlideOffset(0);
+        return;
+      }
+
+      const outerRect = courseSectionRef.current.getBoundingClientRect();
+      const panelH = courseStickyRef.current ? courseStickyRef.current.offsetHeight : stickyPanelHeight;
+      const totalH = courseSectionRef.current.offsetHeight;
+      const runway = Math.max(1, totalH - panelH);
+      const distancePastPin = stickyTopPx - outerRect.top;
+      const clampedProgress = Math.max(0, Math.min(1, distancePastPin / runway));
+      setSlideOffset(clampedProgress * max);
+    };
+
+    const handleScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(updateSlideOnScroll);
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [activeProgrammeTab, stickyTopPx, stickyPanelHeight]);
+
+  // Helper to sync manual slide jumps (arrows/dots) directly with pinned scroll runway
+  const jumpToSlideOffset = (targetOffset: number) => {
+    const max = measureLayout();
+    if (max <= 0) return;
+    const clampedTarget = Math.max(0, Math.min(max, targetOffset));
+
+    if (isPinnedActive && courseSectionRef.current && courseStickyRef.current) {
+      const outerRect = courseSectionRef.current.getBoundingClientRect();
+      const runway = Math.max(1, courseSectionRef.current.offsetHeight - courseStickyRef.current.offsetHeight);
+      const pinStartPageY = window.scrollY + outerRect.top - stickyTopPx;
+      const targetProgress = clampedTarget / max;
+      const targetPageY = Math.max(0, pinStartPageY + targetProgress * runway);
+      window.scrollTo({ top: targetPageY, behavior: 'smooth' });
+    } else {
+      setSlideOffset(clampedTarget);
+    }
+  };
+
+  const stepSlide = (direction: 'prev' | 'next') => {
+    const max = measureLayout();
+    if (max <= 0) return;
+    const stepSize = courseViewportRef.current
+      ? Math.max(320, Math.min(450, courseViewportRef.current.clientWidth * 0.72))
+      : 420;
+    const nextTarget = direction === 'next' ? slideOffset + stepSize : slideOffset - stepSize;
+    jumpToSlideOffset(nextTarget);
+  };
+
+  const handleCourseWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && maxSlideScroll > 40 && courseSectionRef.current && courseStickyRef.current) {
+      e.preventDefault();
+      const runway = Math.max(1, courseSectionRef.current.offsetHeight - courseStickyRef.current.offsetHeight);
+      window.scrollBy({ top: (e.deltaX / maxSlideScroll) * runway, behavior: 'auto' });
+    }
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (maxSlideScroll <= 40) return;
+    if ((e.target as HTMLElement).closest('button, a')) return;
+    setIsDraggingCourses(true);
+    dragStateRef.current = {
+      startX: e.clientX,
+      lastX: e.clientX,
+    };
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDraggingCourses || !courseSectionRef.current || !courseStickyRef.current || maxSlideScroll <= 0) return;
+    const deltaX = dragStateRef.current.lastX - e.clientX;
+    dragStateRef.current.lastX = e.clientX;
+    const runway = Math.max(1, courseSectionRef.current.offsetHeight - courseStickyRef.current.offsetHeight);
+    window.scrollBy({ top: (deltaX / maxSlideScroll) * runway, behavior: 'auto' });
+  };
+
+  const handlePointerUp = () => {
+    if (isDraggingCourses) {
+      setIsDraggingCourses(false);
+    }
+  };
+
+  const slideProgressPct = maxSlideScroll > 0 ? Math.round((slideOffset / maxSlideScroll) * 100) : 100;
 
   return (
     <div className="w-full bg-surface-alt">
@@ -370,108 +527,225 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenPortals })
       </section>
 
       {/* =========================================================================
-          6. ACADEMIC PROGRAMMES EXPLORER (Aided & Self-Financing)
+          6. ACADEMIC PROGRAMMES EXPLORER (Scroll-Pinned Horizontal Slider)
       ========================================================================== */}
-      <section className="py-14 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-        <div className="text-center max-w-2xl mx-auto mb-8 space-y-2">
-          <span className="text-xs font-mono font-bold uppercase text-navy tracking-widest">
-            Degree Curriculum & Syllabi
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-display font-extrabold text-navy">
-            Undergraduate, Postgraduate & Ph.D. Courses
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-600">
-            Choice Based Credit System (CBCS) across 22 departments in Aided and Self-Financed streams.
-          </p>
+      <section
+        ref={courseSectionRef}
+        style={
+          isPinnedActive && stickyPanelHeight > 0
+            ? { height: `${stickyPanelHeight + scrollRunway}px` }
+            : undefined
+        }
+        className="w-full relative"
+      >
+        <div
+          ref={courseStickyRef}
+          style={isPinnedActive ? { top: `${stickyTopPx}px` } : undefined}
+          className={`${isPinnedActive ? 'sticky z-20 bg-surface-alt' : ''} py-5 sm:py-6 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto`}
+        >
+          <div className="text-center max-w-2xl mx-auto mb-4 space-y-1.5">
+            <span className="text-xs font-mono font-bold uppercase text-navy tracking-widest">
+              Degree Curriculum & Syllabi
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-display font-extrabold text-navy">
+              Undergraduate, Postgraduate & Ph.D. Courses
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600">
+              Choice Based Credit System (CBCS) across 22 departments in Aided and Self-Financed streams.
+            </p>
 
-          <div className="inline-flex p-1 rounded-lg bg-slate-200 mt-3">
-            {(['UG', 'PG', 'Ph.D.'] as const).map((tab) => (
-              <button
-                key={tab}
-                onClick={() => setActiveProgrammeTab(tab)}
-                className={`px-5 py-1.5 rounded-md text-xs font-bold transition-all ${
-                  activeProgrammeTab === tab
-                    ? 'bg-navy text-white shadow'
-                    : 'text-slate-700 hover:text-navy'
-                }`}
-              >
-                {tab === 'UG' ? 'Undergraduate (UG)' : tab === 'PG' ? 'Postgraduate (PG)' : 'Doctoral (Ph.D.)'}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredProgrammes.map((prog) => (
-            <div key={prog.id} className="clean-card overflow-hidden rounded-2xl border-2 border-slate-200 hover:border-gold hover:shadow-xl transition-all duration-300 flex flex-col justify-between group bg-white">
-              <div>
-                {/* Subject-Specific Discipline Background Image */}
-                <div className="h-40 overflow-hidden relative border-b border-slate-200">
-                  <img
-                    src={prog.image}
-                    alt={prog.name}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-navy-dark/95 via-navy-dark/40 to-black/30"></div>
-                  
-                  <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between">
-                    <span className="px-2.5 py-0.5 rounded bg-navy text-gold font-mono font-bold text-xs uppercase shadow-sm border border-gold/40">
-                      {prog.stream}
-                    </span>
-                    <span className="px-2.5 py-0.5 rounded bg-white/95 text-navy font-mono font-bold text-[11px] shadow-sm">
-                      {prog.duration}
-                    </span>
-                  </div>
-
-                  <div className="absolute bottom-2.5 left-2.5 right-2.5">
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-gold text-navy font-black tracking-wider uppercase mb-1 inline-block shadow-xs">
-                      {prog.code}
-                    </span>
-                    <h3 className="text-base sm:text-lg font-bold font-display text-white drop-shadow leading-snug">
-                      {prog.name}
-                    </h3>
-                  </div>
-                </div>
-
-                <div className="p-5 space-y-3">
-                  <span className="text-xs font-mono font-bold text-navy bg-slate-100 px-2.5 py-1 rounded border border-slate-200 inline-block">
-                    {prog.department}
-                  </span>
-                  
-                  <p className="text-xs text-slate-800 leading-relaxed font-medium line-clamp-2">
-                    {prog.description}
-                  </p>
-
-                  <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-xs">
-                    <span className="font-bold text-navy font-mono block text-[10px] uppercase">Eligibility:</span>
-                    <p className="text-xs text-slate-900 font-semibold mt-0.5 line-clamp-2">{prog.eligibility}</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-5 pt-0 border-t border-slate-100 mt-2 flex items-center justify-between bg-slate-50/60 py-3">
-                <span className="text-xs font-mono font-extrabold text-navy">
-                  {prog.seats ? `${prog.seats} Sanctioned Seats` : 'Research Quota'}
-                </span>
+            <div className="inline-flex p-1 rounded-lg bg-slate-200 mt-2">
+              {(['UG', 'PG', 'Ph.D.'] as const).map((tab) => (
                 <button
-                  onClick={() => onNavigate('admissions')}
-                  className="px-3.5 py-1.5 rounded-lg bg-navy hover:bg-gold hover:text-navy text-white text-xs font-bold font-mono uppercase transition-all shadow-xs flex items-center space-x-1"
+                  key={tab}
+                  onClick={() => handleTabChange(tab)}
+                  className={`px-4 sm:px-5 py-1.5 rounded-md text-xs font-bold transition-all ${
+                    activeProgrammeTab === tab
+                      ? 'bg-navy text-white shadow'
+                      : 'text-slate-700 hover:text-navy'
+                  }`}
                 >
-                  <span>Apply Now</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  {tab === 'UG' ? 'Undergraduate (UG)' : tab === 'PG' ? 'Postgraduate (PG)' : 'Doctoral (Ph.D.)'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Slider Status & Manual Navigation Controls */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 px-1">
+            <div className="flex items-center space-x-2 text-xs text-slate-600 font-medium">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-navy-surface text-navy font-bold border border-navy/15">
+                {filteredProgrammes.length} {activeProgrammeTab} Courses
+              </span>
+              <span>
+                {isPinnedActive
+                  ? 'Scroll down to glide through every course, or drag / use arrows'
+                  : 'Showing all programmes in this level'}
+              </span>
+            </div>
+
+            {isPinnedActive && (
+              <div className="flex items-center space-x-2 self-end sm:self-auto">
+                <button
+                  type="button"
+                  onClick={() => stepSlide('prev')}
+                  disabled={slideOffset <= 2}
+                  aria-label="Previous course slide"
+                  className={`p-1.5 rounded-full border transition-all ${
+                    slideOffset <= 2
+                      ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                      : 'bg-white text-navy border-slate-300 hover:bg-navy hover:text-white hover:border-navy shadow-xs active:scale-95'
+                  }`}
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => stepSlide('next')}
+                  disabled={slideOffset >= maxSlideScroll - 2}
+                  aria-label="Next course slide"
+                  className={`p-1.5 rounded-full border transition-all ${
+                    slideOffset >= maxSlideScroll - 2
+                      ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                      : 'bg-white text-navy border-slate-300 hover:bg-navy hover:text-white hover:border-navy shadow-xs active:scale-95'
+                  }`}
+                >
+                  <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
-            </div>
-          ))}
-        </div>
+            )}
+          </div>
 
-        <div className="mt-8 text-center">
-          <button
-            onClick={() => onNavigate('programmes')}
-            className="px-6 py-2.5 rounded bg-navy hover:bg-navy-light text-white text-xs font-bold transition-all shadow"
+          {/* Sliding Track Viewport */}
+          <div
+            ref={courseViewportRef}
+            onWheel={handleCourseWheel}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerLeave={handlePointerUp}
+            className={`relative overflow-hidden py-1 select-none ${
+              isPinnedActive ? (isDraggingCourses ? 'cursor-grabbing' : 'cursor-grab') : ''
+            }`}
           >
-            View Complete Syllabus & Courses Catalog
-          </button>
+            <div
+              ref={courseTrackRef}
+              style={{ transform: `translate3d(-${slideOffset}px, 0, 0)` }}
+              className={`flex gap-6 will-change-transform ${
+                isDraggingCourses ? 'transition-none' : 'transition-transform duration-150 ease-out'
+              }`}
+            >
+              {filteredProgrammes.map((prog) => (
+                <div
+                  key={prog.id}
+                  className="w-[84vw] sm:w-[370px] lg:w-[425px] shrink-0 clean-card overflow-hidden rounded-2xl border-2 border-slate-200 hover:border-gold hover:shadow-xl transition-all duration-300 flex flex-col justify-between group bg-white"
+                >
+                  <div>
+                    {/* Subject-Specific Discipline Background Image */}
+                    <div className="h-32 sm:h-36 overflow-hidden relative border-b border-slate-200">
+                      <img
+                        src={prog.image}
+                        alt={prog.name}
+                        draggable={false}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-navy-dark/95 via-navy-dark/40 to-black/30"></div>
+                      
+                      <div className="absolute top-2 left-2.5 right-2.5 flex items-center justify-between">
+                        <span className="px-2 py-0.5 rounded bg-navy text-gold font-mono font-bold text-[11px] uppercase shadow-sm border border-gold/40">
+                          {prog.stream}
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-white/95 text-navy font-mono font-bold text-[10px] shadow-sm">
+                          {prog.duration}
+                        </span>
+                      </div>
+
+                      <div className="absolute bottom-2 left-2.5 right-2.5">
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-gold text-navy font-black tracking-wider uppercase mb-0.5 inline-block shadow-xs">
+                          {prog.code}
+                        </span>
+                        <h3 className="text-base sm:text-lg font-bold font-display text-white drop-shadow leading-snug">
+                          {prog.name}
+                        </h3>
+                      </div>
+                    </div>
+
+                    <div className="p-4 space-y-2.5">
+                      <span className="text-[11px] font-mono font-bold text-navy bg-slate-100 px-2 py-0.5 rounded border border-slate-200 inline-block">
+                        {prog.department}
+                      </span>
+                      
+                      <p className="text-xs text-slate-800 leading-relaxed font-medium line-clamp-2">
+                        {prog.description}
+                      </p>
+
+                      <div className="bg-slate-50 p-2 rounded-lg border border-slate-200 text-xs">
+                        <span className="font-bold text-navy font-mono block text-[10px] uppercase">Eligibility:</span>
+                        <p className="text-[11px] text-slate-900 font-semibold mt-0.5 line-clamp-2">{prog.eligibility}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="px-4 py-2.5 border-t border-slate-100 flex items-center justify-between bg-slate-50/60">
+                    <span className="text-xs font-mono font-extrabold text-navy">
+                      {prog.seats ? `${prog.seats} Sanctioned Seats` : 'Research Quota'}
+                    </span>
+                    <button
+                      onClick={() => onNavigate('admissions')}
+                      className="px-3 py-1.5 rounded-lg bg-navy hover:bg-gold hover:text-navy text-white text-xs font-bold font-mono uppercase transition-all shadow-xs flex items-center space-x-1"
+                    >
+                      <span>Apply Now</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Scroll-Synced Progress Track & Clickable Slide Dots */}
+          {isPinnedActive && (
+            <div className="mt-3.5 flex flex-col sm:flex-row items-center justify-between gap-2.5 px-1">
+              <div className="w-full sm:flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
+                <div
+                  style={{ width: `${Math.max(12, slideProgressPct)}%` }}
+                  className="h-full rounded-full bg-gradient-to-r from-navy via-navy-light to-gold transition-all duration-150"
+                />
+              </div>
+              <div className="flex items-center space-x-1.5 shrink-0">
+                {filteredProgrammes.map((prog, idx) => {
+                  const targetPos =
+                    filteredProgrammes.length > 1
+                      ? (idx / (filteredProgrammes.length - 1)) * maxSlideScroll
+                      : 0;
+                  const activeIdx =
+                    filteredProgrammes.length > 1
+                      ? Math.round((slideOffset / maxSlideScroll) * (filteredProgrammes.length - 1))
+                      : 0;
+                  return (
+                    <button
+                      key={prog.id}
+                      type="button"
+                      onClick={() => jumpToSlideOffset(targetPos)}
+                      aria-label={`Slide to ${prog.name}`}
+                      className={`h-2 rounded-full transition-all ${
+                        activeIdx === idx ? 'w-6 bg-navy' : 'w-2 bg-slate-300 hover:bg-gold'
+                      }`}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div className="mt-4 text-center">
+            <button
+              onClick={() => onNavigate('programmes')}
+              className="px-6 py-2 rounded bg-navy hover:bg-navy-light text-white text-xs font-bold transition-all shadow"
+            >
+              View Complete Syllabus & Courses Catalog
+            </button>
+          </div>
         </div>
       </section>
 

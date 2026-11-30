@@ -131,8 +131,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Primary Academic Navigation Strip for Desktop */}
       <nav className="hidden xl:block bg-navy border-t-2 border-gold shadow-md">
-        <div className="max-w-[1440px] mx-auto px-3 flex flex-wrap items-center justify-between gap-y-0.5">
-          <div className="flex flex-wrap items-center gap-0.5">
+        <div className="max-w-[1440px] mx-auto px-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-0.5 min-w-0">
             {navMenuItems.map((item) => (
               <div 
                 key={item.id} 
@@ -146,16 +146,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                       handleNavClick(item.page);
                     }
                   }}
-                  className={`flex items-center space-x-1 px-2 py-2.5 text-[11px] font-semibold tracking-wide transition-all uppercase font-sans whitespace-nowrap ${
+                  className={`flex items-center space-x-0.5 px-1.5 2xl:px-2 py-2.5 text-[10.5px] 2xl:text-[11px] font-semibold tracking-tight transition-all uppercase font-sans whitespace-nowrap ${
                     currentPage === item.id || (item.page && currentPage === item.page)
                       ? 'bg-navy-deep text-gold border-b-2 border-gold font-bold'
                       : item.highlight
-                      ? 'text-white bg-crimson hover:bg-red-700 px-2.5'
+                      ? 'text-white bg-crimson hover:bg-red-700 px-2'
                       : 'text-white hover:bg-navy-light hover:text-gold'
                   }`}
                 >
                   <span>{item.label}</span>
-                  {item.hasDropdown && <ChevronDown className="w-3 h-3 opacity-80 shrink-0" />}
+                  {item.hasDropdown && <ChevronDown className="w-2.5 h-2.5 opacity-80 shrink-0" />}
                 </button>
 
                 {/* Dropdown Menu */}
@@ -193,22 +193,22 @@ export const Navbar: React.FC<NavbarProps> = ({
             ))}
           </div>
 
-          <div className="flex items-center space-x-2 py-1.5">
+          <div className="flex items-center space-x-1.5 py-1.5 shrink-0">
             <button
               onClick={onOpenQuickFinder}
-              className="flex items-center space-x-1 px-2.5 py-1.5 rounded bg-gold/20 text-gold hover:bg-gold hover:text-navy transition-colors text-xs font-mono font-bold"
+              className="flex items-center space-x-1 px-2 py-1 rounded bg-gold/20 text-gold hover:bg-gold hover:text-navy transition-colors text-[11px] font-mono font-bold whitespace-nowrap"
             >
-              <Compass className="w-3.5 h-3.5 text-gold" />
+              <Compass className="w-3 h-3 text-gold" />
               <span>Sitemap</span>
             </button>
 
             <button
               onClick={onOpenSearch}
-              className="flex items-center space-x-1.5 px-3 py-1.5 rounded bg-navy-light text-slate-200 hover:text-white hover:bg-navy-deep transition-colors text-xs font-medium border border-slate-700"
+              className="flex items-center space-x-1 px-2.5 py-1 rounded bg-navy-light text-slate-200 hover:text-white hover:bg-navy-deep transition-colors text-[11px] font-medium border border-slate-700 whitespace-nowrap"
             >
-              <Search className="w-3.5 h-3.5 text-gold" />
+              <Search className="w-3 h-3 text-gold" />
               <span>Search</span>
-              <kbd className="text-[10px] bg-navy px-1.5 py-0.5 rounded text-slate-300 font-mono">⌘K</kbd>
+              <kbd className="text-[9px] bg-navy px-1 py-0.5 rounded text-slate-300 font-mono">⌘K</kbd>
             </button>
           </div>
         </div>
