@@ -1,9 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { 
-  X, Send, Sparkles, Clock, ShieldAlert, 
-  GraduationCap, RotateCcw, CheckCircle2, Building2,
+  X, Send, Sparkles, Clock, GraduationCap, RotateCcw, Building2,
   Volume2, VolumeX, Copy, Check, Maximize2, Minimize2,
-  Mic, MicOff, BookOpen, Briefcase, HelpCircle, Languages
+  Mic, MicOff, Briefcase, HelpCircle, Languages, UserCheck, Calendar
 } from 'lucide-react';
 import { answerCollegeQuery, BotResponse, Language, containsTamil } from '../utils/chatbotBrain';
 import { PageId } from '../types';
@@ -22,7 +21,6 @@ export const WisdomFlameIcon: React.FC<{ className?: string }> = ({ className = 
     aria-hidden="true"
   >
     <defs>
-      {/* Outer Flame Gradient */}
       <linearGradient id="mcFlameOuter" x1="18" y1="3" x2="18" y2="23" gradientUnits="userSpaceOnUse">
         <stop offset="0%" stopColor="#FFFBEB" />
         <stop offset="20%" stopColor="#FDE047" />
@@ -30,50 +28,35 @@ export const WisdomFlameIcon: React.FC<{ className?: string }> = ({ className = 
         <stop offset="85%" stopColor="#EA580C" />
         <stop offset="100%" stopColor="#DC2626" />
       </linearGradient>
-
-      {/* Inner Heart Flame Gradient */}
       <linearGradient id="mcFlameInner" x1="18" y1="9" x2="18" y2="21" gradientUnits="userSpaceOnUse">
         <stop offset="0%" stopColor="#FFFFFF" />
         <stop offset="50%" stopColor="#FEF08A" />
         <stop offset="100%" stopColor="#F59E0B" />
       </linearGradient>
-
-      {/* Open Book Wings Gradient */}
       <linearGradient id="mcBookWings" x1="6" y1="21" x2="30" y2="31" gradientUnits="userSpaceOnUse">
         <stop offset="0%" stopColor="#38BDF8" />
         <stop offset="50%" stopColor="#6366F1" />
         <stop offset="100%" stopColor="#818CF8" />
       </linearGradient>
-
-      {/* Golden Aura Glow */}
       <filter id="mcFlameGlow" x="-20%" y="-20%" width="140%" height="140%">
         <feGaussianBlur stdDeviation="1" result="glow" />
         <feComposite in="SourceGraphic" in2="glow" operator="over" />
       </filter>
     </defs>
 
-    {/* Radiant Star of Wisdom Sparkle at Peak */}
-    <path 
-      d="M18 1.5L19 4L21.5 5L19 6L18 8.5L17 6L14.5 5L17 4L18 1.5Z" 
-      fill="#FDE047" 
-    />
+    <path d="M18 1.5L19 4L21.5 5L19 6L18 8.5L17 6L14.5 5L17 4L18 1.5Z" fill="#FDE047" />
     <circle cx="8.5" cy="8.5" r="1.2" fill="#FDE047" opacity="0.9" />
     <circle cx="27.5" cy="9.5" r="1.2" fill="#FDE047" opacity="0.9" />
 
-    {/* Flame of Knowledge Body */}
     <path 
       d="M18 3.5C15.5 8 12.5 11.5 12.5 16.5C12.5 20.2 15 23 18 23C21 23 23.5 20.2 23.5 16.5C23.5 11.5 20.5 8 18 3.5Z" 
       fill="url(#mcFlameOuter)"
       filter="url(#mcFlameGlow)"
     />
-
-    {/* Inner Core Flame */}
     <path 
       d="M18 9.5C16.8 12.2 15.2 14 15.2 17C15.2 18.8 16.4 20.5 18 20.5C19.6 20.5 20.8 18.8 20.8 17C20.8 14 19.2 12.2 18 9.5Z" 
       fill="url(#mcFlameInner)" 
     />
-
-    {/* Open Book Pages (Base of Learning & Handbook) */}
     <path 
       d="M6 24.5C10.5 22.5 14.5 23.5 17.5 25V30C14.5 28.5 10.5 27.5 6 29.5V24.5Z" 
       fill="url(#mcBookWings)" 
@@ -88,8 +71,6 @@ export const WisdomFlameIcon: React.FC<{ className?: string }> = ({ className = 
       strokeWidth="0.75" 
       strokeLinejoin="round" 
     />
-
-    {/* Center Spine & Brass Lamp Base */}
     <ellipse cx="18" cy="24.5" rx="2.5" ry="1.2" fill="#FDE047" />
     <line x1="18" y1="24.8" x2="18" y2="30.2" stroke="#FEF08A" strokeWidth="1.2" strokeLinecap="round" />
   </svg>
@@ -104,13 +85,16 @@ interface Message {
   category?: string;
   suggestedFollowUps?: string[];
   isLanguagePrompt?: boolean;
+  image?: string;
+  imageCaption?: string;
+  imageSubcaption?: string;
 }
 
 interface CollegeChatbotProps {
   onNavigate?: (page: PageId) => void;
 }
 
-export const CollegeChatbot: React.FC<CollegeChatbotProps> = ({ onNavigate }) => {
+export const CollegeChatbot: React.FC<CollegeChatbotProps> = ({ onNavigate: _onNavigate }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [lang, setLang] = useState<Language>('en');
@@ -126,15 +110,14 @@ export const CollegeChatbot: React.FC<CollegeChatbotProps> = ({ onNavigate }) =>
       return {
         id: 'welcome-ta',
         sender: 'bot',
-        text: "வணக்கம்! 🙏 நான் **மதுரைக் கல்லூரி மாணவர் வழிகாட்டி (Campus Advisor)**.\n\nநமது கல்லூரியின் பெரும்பாலான மாணவர்கள் தமிழ் வழிக் கல்விப் பின்னணியில் இருந்து வருவதால், உங்களுக்கு எளிதில் புரியும் வகையில் முழுமையான தகவல்களைத் **தமிழில்** வழங்குகிறேன்!\n\nநீங்கள் கேட்கக்கூடியவை:\n• **சுயநிதி (SF) தினசரி நேரம்** (காலை 08:45 – 02:15)\n• **அரசு உதவிபெறும் (Aided) நேரம்** (காலை 09:45 – 03:15)\n• **SF கணினி அறிவியல் & வணிகவியல் பாடப்பிரிவுகள்**\n• **கட்டாய 75% வருகைப்பதிவு & அபராத விதிகள்**\n• **CIA அகமதிப்பீட்டு 25 மதிப்பெண்கள்**\n• **பருவத் தேர்வு தேர்ச்சி மதிப்பெண்கள் (UG: 40, PG: 50)**\n\nஉங்களுக்கு என்ன தகவல் வேண்டும்? கீழே உள்ள பட்டன்களை அழுத்தவும் அல்லது தட்டச்சு செய்யவும்!",
+        text: "வணக்கம்! 🙏 நான் **மதுரைக் கல்லூரி வளாக வழிகாட்டி (Campus Advisor)**.\n\nநமது கல்லூரி முதல்வர் **Dr. A. சேவியர்**, துறைத் தலைவர்கள் (HODs), NCC/NSS/YRC ஒருங்கிணைப்பாளர்கள், அல்லது Retest, 65–74% Condonation, இலவச பஸ் பாஸ், SF நேரங்கள், வேலைவாய்ப்பு என மாணவர்கள் கேட்கும் எதையும் தமிழில் இயல்பாகக் கேளுங்கள்!",
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         category: "வளாக வழிகாட்டி",
         isLanguagePrompt: false,
         suggestedFollowUps: [
-          "🕒 SF நேரம் (காலை 8:45)",
-          "🕒 Aided நேரம் (காலை 9:45)",
-          "💻 SF பாடப்பிரிவுகள்",
-          "📊 75% வருகைப்பதிவு விதி",
+          "👨‍🎓 முதல்வர் & ஒருங்கிணைப்பாளர்கள் யார்?",
+          "🩺 CIA தேர்வு தவறினால் Retest எழுதலாமா?",
+          "⚠️ வருகை 75% கீழ் இருந்தால் என்ன ஆகும்?",
           "🌐 English-ல் மாற்றவும்"
         ]
       };
@@ -143,15 +126,15 @@ export const CollegeChatbot: React.FC<CollegeChatbotProps> = ({ onNavigate }) =>
     return {
       id: 'welcome-bilingual',
       sender: 'bot',
-      text: "Vanakkam & Welcome! 🙏 I am **The Madura College Campus Advisor**.\n\nMost of our students come from a Tamil medium background. You can chat freely in either **English** or **தமிழ் (Tamil)**!\n\nChoose your preferred language / உங்கள் மொழியைத் தேர்ந்தெடுக்கவும்:",
+      text: "Vanakkam & Welcome! 🙏 I am **The Madura College Campus Advisor**.\n\nAsk me real campus questions—like who our Principal & Coordinators are, what to do if you miss an internal test, condonation rules, Bonafide/Bus Pass, HOD contacts, or placements—in **English** or **தமிழ் (Tamil)**!\n\nChoose your preferred language / உங்கள் மொழியைத் தேர்ந்தெடுக்கவும்:",
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      category: "Language Selection",
+      category: "Language & Campus Advisor",
       isLanguagePrompt: true,
       suggestedFollowUps: [
         "🇮🇳 தமிழ் (Tamil Conversation)",
         "🌐 English (Continue in English)",
-        "🕒 SF Timings (8:45 AM)",
-        "🕒 Aided Timings (9:45 AM)"
+        "👨‍🎓 Who is our Principal & Coordinators?",
+        "🩺 Absent for internal test — can I write retest?"
       ]
     };
   };
@@ -273,7 +256,6 @@ export const CollegeChatbot: React.FC<CollegeChatbotProps> = ({ onNavigate }) =>
     const rawQuery = (textToSend || input).trim();
     if (!rawQuery) return;
 
-    // Handle language switch clicks from suggested chips
     if (rawQuery.includes("தமிழ் (Tamil Conversation)") || rawQuery === "தமிழ்" || rawQuery.includes("Switch to Tamil")) {
       setLang('ta');
     } else if (rawQuery.includes("English (Continue in English)") || rawQuery === "English" || rawQuery.includes("English-ல் மாற்றவும்")) {
@@ -298,7 +280,7 @@ export const CollegeChatbot: React.FC<CollegeChatbotProps> = ({ onNavigate }) =>
 
     setTimeout(() => {
       const response: BotResponse = answerCollegeQuery(rawQuery, lang);
-      
+
       if (response.switchedLanguage) {
         setLang(response.switchedLanguage);
       }
@@ -311,6 +293,9 @@ export const CollegeChatbot: React.FC<CollegeChatbotProps> = ({ onNavigate }) =>
         sourceTopic: response.sourceTopic,
         category: response.category,
         suggestedFollowUps: response.suggestedFollowUps,
+        image: response.image,
+        imageCaption: response.imageCaption,
+        imageSubcaption: response.imageSubcaption,
       };
       setMessages(prev => [...prev, botMessage]);
       setIsTyping(false);
@@ -363,11 +348,9 @@ export const CollegeChatbot: React.FC<CollegeChatbotProps> = ({ onNavigate }) =>
             <X className="w-6 h-6 text-white" />
           ) : (
             <div className="relative flex items-center justify-center">
-              {/* Bespoke Wisdom Flame & Open Book Emblem (Non-Robotic) */}
               <div className="relative w-8 h-8 flex items-center justify-center">
                 <WisdomFlameIcon className="w-8 h-8 drop-shadow-[0_2px_8px_rgba(251,191,36,0.5)] group-hover:scale-110 transition-transform" />
               </div>
-              {/* Online Green Glow Dot */}
               <span className="absolute -top-1.5 -right-1.5 flex h-3 w-3">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-400 border-2 border-slate-950"></span>
@@ -388,10 +371,9 @@ export const CollegeChatbot: React.FC<CollegeChatbotProps> = ({ onNavigate }) =>
           role="dialog"
           aria-label="The Madura College Campus Advisor"
         >
-          {/* Header Strip - Prestigious Royal Navy & Golden Medallion */}
+          {/* Header Strip */}
           <div className="bg-gradient-to-r from-slate-950 via-[#002147] to-[#0a2e5c] p-3.5 sm:p-4 text-white flex items-center justify-between border-b border-amber-400/30 shadow-md shrink-0">
             <div className="flex items-center space-x-3 min-w-0">
-              {/* Golden Medallion Avatar with Wisdom Flame */}
               <div className="relative w-11 h-11 rounded-2xl bg-gradient-to-tr from-amber-400 via-amber-300 to-yellow-200 p-[1.5px] shadow-lg shrink-0">
                 <div className="w-full h-full bg-gradient-to-br from-slate-950 to-[#002147] rounded-2xl flex items-center justify-center p-1">
                   <WisdomFlameIcon className="w-7 h-7 drop-shadow-sm" />
@@ -417,9 +399,7 @@ export const CollegeChatbot: React.FC<CollegeChatbotProps> = ({ onNavigate }) =>
               </div>
             </div>
 
-            {/* Header Action Buttons & Language Switcher */}
             <div className="flex items-center space-x-1.5">
-              {/* 1-Click Language Switcher Pill */}
               <button
                 onClick={() => toggleLanguage()}
                 className="px-2.5 py-1 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 border border-amber-400/40 text-xs font-bold transition-all flex items-center space-x-1 shadow-2xs"
@@ -453,116 +433,125 @@ export const CollegeChatbot: React.FC<CollegeChatbotProps> = ({ onNavigate }) =>
             </div>
           </div>
 
-          {/* Quick Shortcuts Horizontal Strip */}
+          {/* Student-Focused Quick Questions Strip */}
           <div className="bg-slate-50 border-b border-slate-200/80 px-3 py-2 flex items-center space-x-2 overflow-x-auto text-[11px] font-sans shrink-0 scrollbar-none">
             {lang === 'ta' ? (
               <>
                 <button
-                  onClick={() => handleSend("சுயநிதி (SF) கல்லூரி நேரம் என்ன?")}
+                  onClick={() => handleSend("முதல்வர் & ஒருங்கிணைப்பாளர்கள் யார்?")}
                   className="px-3 py-1.5 rounded-full bg-gradient-to-r from-amber-50 to-orange-50 text-amber-900 font-semibold border border-amber-300 hover:border-amber-500 hover:shadow-xs shrink-0 flex items-center space-x-1.5 transition-all"
                 >
-                  <Clock className="w-3.5 h-3.5 text-amber-700" />
-                  <span>🕒 SF நேரம் (காலை 8:45)</span>
+                  <UserCheck className="w-3.5 h-3.5 text-amber-700" />
+                  <span>👨‍🎓 முதல்வர் & ஒருங்கிணைப்பாளர்கள்</span>
                 </button>
                 <button
-                  onClick={() => handleSend("சுயநிதிப் பிரிவு (SF) முழு விவரங்கள்")}
-                  className="px-3 py-1.5 rounded-full bg-gradient-to-r from-blue-50 to-indigo-50 text-indigo-800 font-semibold border border-indigo-200 hover:border-indigo-400 hover:shadow-xs shrink-0 flex items-center space-x-1.5 transition-all"
+                  onClick={() => handleSend("மருத்துவக் காரணத்தால் CIA தேர்வு தவறினால் Retest எழுதலாமா?")}
+                  className="px-3 py-1.5 rounded-full bg-white text-rose-800 font-semibold border border-rose-200 hover:border-rose-400 shrink-0 flex items-center space-x-1.5 transition-all shadow-2xs"
                 >
-                  <BookOpen className="w-3.5 h-3.5 text-indigo-600" />
-                  <span>💻 SF பாடப்பிரிவுகள்</span>
+                  <span>🩺 CIA தவறினால் Retest?</span>
                 </button>
                 <button
-                  onClick={() => handleSend("அரசு உதவிபெறும் Aided வகுப்பு நேரம் என்ன?")}
-                  className="px-3 py-1.5 rounded-full bg-white text-slate-700 font-semibold border border-slate-200 hover:border-slate-400 shrink-0 flex items-center space-x-1.5 transition-all shadow-2xs"
-                >
-                  <Clock className="w-3.5 h-3.5 text-slate-500" />
-                  <span>🕒 Aided நேரம் (காலை 9:45)</span>
-                </button>
-                <button
-                  onClick={() => handleSend("வருகைப்பதிவு 75% விதிகள் என்ன?")}
+                  onClick={() => handleSend("வருகை 75% கீழ் இருந்தால் என்ன ஆகும்?")}
                   className="px-3 py-1.5 rounded-full bg-white text-emerald-800 font-semibold border border-emerald-200 hover:border-emerald-400 shrink-0 flex items-center space-x-1.5 transition-all shadow-2xs"
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>📊 75% வருகைப்பதிவு</span>
+                  <span>⚠️ வருகை 75% கீழ்?</span>
                 </button>
                 <button
-                  onClick={() => handleSend("CIA அகமதிப்பீடு 25 மதிப்பெண் விவரம்")}
+                  onClick={() => handleSend("Bonafide, TC அல்லது இலவச பேருந்து பாஸ் பெறுவது எப்படி?")}
                   className="px-3 py-1.5 rounded-full bg-white text-indigo-800 font-semibold border border-indigo-200 hover:border-indigo-400 shrink-0 flex items-center space-x-1.5 transition-all shadow-2xs"
                 >
+                  <span>🚌 Bonafide / TC / பஸ் பாஸ்</span>
+                </button>
+                <button
+                  onClick={() => handleSend("துறைத் தலைவர்கள் (HODs) பட்டியல்")}
+                  className="px-3 py-1.5 rounded-full bg-white text-slate-700 font-semibold border border-slate-200 hover:border-slate-400 shrink-0 flex items-center space-x-1.5 transition-all shadow-2xs"
+                >
                   <GraduationCap className="w-3.5 h-3.5 text-indigo-600" />
-                  <span>📝 CIA 25 மதிப்பெண்</span>
+                  <span>👩‍🏫 துறைத் தலைவர்கள் (HODs)</span>
                 </button>
                 <button
-                  onClick={() => handleSend("தேர்ச்சி குறைந்தபட்ச மதிப்பெண்கள் என்ன?")}
+                  onClick={() => handleSend("சுயநிதி (SF) கல்லூரி நேரம் என்ன?")}
                   className="px-3 py-1.5 rounded-full bg-white text-slate-700 font-semibold border border-slate-200 hover:border-slate-400 shrink-0 flex items-center space-x-1.5 transition-all shadow-2xs"
                 >
-                  <span>🎓 தேர்ச்சி மார்க்</span>
+                  <Clock className="w-3.5 h-3.5 text-amber-700" />
+                  <span>🕒 SF நேரம் (8:45 AM)</span>
                 </button>
                 <button
-                  onClick={() => handleSend("மதுரைக் கல்லூரி 135 ஆண்டு வரலாறு")}
+                  onClick={() => handleSend("எந்த நிறுவனங்கள் வருகின்றன & அதிகபட்ச சம்பளம் என்ன?")}
                   className="px-3 py-1.5 rounded-full bg-white text-slate-700 font-semibold border border-slate-200 hover:border-slate-400 shrink-0 flex items-center space-x-1.5 transition-all shadow-2xs"
                 >
-                  <Building2 className="w-3.5 h-3.5 text-slate-600" />
-                  <span>🏛️ 1889 வரலாறு</span>
+                  <Briefcase className="w-3.5 h-3.5 text-slate-600" />
+                  <span>💼 வேலைவாய்ப்பு & சம்பளம்</span>
+                </button>
+                <button
+                  onClick={() => handleSend("இன்றைய Day Order என்ன?")}
+                  className="px-3 py-1.5 rounded-full bg-white text-slate-700 font-semibold border border-slate-200 hover:border-slate-400 shrink-0 flex items-center space-x-1.5 transition-all shadow-2xs"
+                >
+                  <Calendar className="w-3.5 h-3.5 text-slate-600" />
+                  <span>📅 இன்றைய Day Order</span>
                 </button>
               </>
             ) : (
               <>
                 <button
-                  onClick={() => handleSend("What are the timings for Self-Finance (SF)?")}
+                  onClick={() => handleSend("Who is our Principal & Coordinators?")}
                   className="px-3 py-1.5 rounded-full bg-gradient-to-r from-amber-50 to-orange-50 text-amber-900 font-semibold border border-amber-300 hover:border-amber-500 hover:shadow-xs shrink-0 flex items-center space-x-1.5 transition-all"
+                >
+                  <UserCheck className="w-3.5 h-3.5 text-amber-700" />
+                  <span>👨‍🎓 Principal & Coordinators</span>
+                </button>
+                <button
+                  onClick={() => handleSend("Absent for internal test — can I write retest?")}
+                  className="px-3 py-1.5 rounded-full bg-white text-rose-800 font-semibold border border-rose-200 hover:border-rose-400 shrink-0 flex items-center space-x-1.5 transition-all shadow-2xs"
+                >
+                  <span>🩺 Missed Internal? (Retest)</span>
+                </button>
+                <button
+                  onClick={() => handleSend("What happens if attendance is below 75%?")}
+                  className="px-3 py-1.5 rounded-full bg-white text-emerald-800 font-semibold border border-emerald-200 hover:border-emerald-400 shrink-0 flex items-center space-x-1.5 transition-all shadow-2xs"
+                >
+                  <span>⚠️ Attendance &lt; 75%?</span>
+                </button>
+                <button
+                  onClick={() => handleSend("How to get Bonafide, TC or Bus Pass?")}
+                  className="px-3 py-1.5 rounded-full bg-white text-indigo-800 font-semibold border border-indigo-200 hover:border-indigo-400 shrink-0 flex items-center space-x-1.5 transition-all shadow-2xs"
+                >
+                  <span>🚌 Bonafide / TC / Bus Pass</span>
+                </button>
+                <button
+                  onClick={() => handleSend("Who are the Department HODs?")}
+                  className="px-3 py-1.5 rounded-full bg-white text-slate-700 font-semibold border border-slate-200 hover:border-slate-400 shrink-0 flex items-center space-x-1.5 transition-all shadow-2xs"
+                >
+                  <GraduationCap className="w-3.5 h-3.5 text-indigo-600" />
+                  <span>👩‍🏫 Dept HODs</span>
+                </button>
+                <button
+                  onClick={() => handleSend("What are the timings for Self-Finance (SF)?")}
+                  className="px-3 py-1.5 rounded-full bg-white text-slate-700 font-semibold border border-slate-200 hover:border-slate-400 shrink-0 flex items-center space-x-1.5 transition-all shadow-2xs"
                 >
                   <Clock className="w-3.5 h-3.5 text-amber-700" />
                   <span>🕒 SF Timings (8:45 AM)</span>
                 </button>
                 <button
-                  onClick={() => handleSend("Tell me about Self-Financed (SF) stream")}
-                  className="px-3 py-1.5 rounded-full bg-gradient-to-r from-blue-50 to-indigo-50 text-indigo-800 font-semibold border border-indigo-200 hover:border-indigo-400 hover:shadow-xs shrink-0 flex items-center space-x-1.5 transition-all"
-                >
-                  <BookOpen className="w-3.5 h-3.5 text-indigo-600" />
-                  <span>💻 SF Stream Info</span>
-                </button>
-                <button
-                  onClick={() => handleSend("What are the Regular Aided class timings?")}
-                  className="px-3 py-1.5 rounded-full bg-white text-slate-700 font-semibold border border-slate-200 hover:border-slate-400 shrink-0 flex items-center space-x-1.5 transition-all shadow-2xs"
-                >
-                  <Clock className="w-3.5 h-3.5 text-slate-500" />
-                  <span>🕒 Aided Timings (9:45 AM)</span>
-                </button>
-                <button
-                  onClick={() => handleSend("What is the minimum attendance required?")}
-                  className="px-3 py-1.5 rounded-full bg-white text-emerald-800 font-semibold border border-emerald-200 hover:border-emerald-400 shrink-0 flex items-center space-x-1.5 transition-all shadow-2xs"
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>75% Attendance</span>
-                </button>
-                <button
-                  onClick={() => handleSend("How is CIA internal mark calculated?")}
-                  className="px-3 py-1.5 rounded-full bg-white text-indigo-800 font-semibold border border-indigo-200 hover:border-indigo-400 shrink-0 flex items-center space-x-1.5 transition-all shadow-2xs"
-                >
-                  <GraduationCap className="w-3.5 h-3.5 text-indigo-600" />
-                  <span>CIA 25 Marks</span>
-                </button>
-                <button
-                  onClick={() => handleSend("What are the penalties for exam malpractice?")}
-                  className="px-3 py-1.5 rounded-full bg-white text-rose-700 font-semibold border border-rose-200 hover:border-rose-400 shrink-0 flex items-center space-x-1.5 transition-all shadow-2xs"
-                >
-                  <ShieldAlert className="w-3.5 h-3.5 text-rose-600" />
-                  <span>Exam Rules</span>
-                </button>
-                <button
-                  onClick={() => handleSend("Who are the top placement recruiters?")}
+                  onClick={() => handleSend("Which companies visit & what is highest package?")}
                   className="px-3 py-1.5 rounded-full bg-white text-slate-700 font-semibold border border-slate-200 hover:border-slate-400 shrink-0 flex items-center space-x-1.5 transition-all shadow-2xs"
                 >
                   <Briefcase className="w-3.5 h-3.5 text-slate-600" />
-                  <span>Placements</span>
+                  <span>💼 Packages & Recruiters</span>
                 </button>
                 <button
-                  onClick={() => handleSend("Tell me about the history of the college")}
+                  onClick={() => handleSend("Can I get scholarship or hostel seat?")}
                   className="px-3 py-1.5 rounded-full bg-white text-slate-700 font-semibold border border-slate-200 hover:border-slate-400 shrink-0 flex items-center space-x-1.5 transition-all shadow-2xs"
                 >
                   <Building2 className="w-3.5 h-3.5 text-slate-600" />
-                  <span>1889 History</span>
+                  <span>🎓 Scholarships & Hostel</span>
+                </button>
+                <button
+                  onClick={() => handleSend("What is today's Day Order?")}
+                  className="px-3 py-1.5 rounded-full bg-white text-slate-700 font-semibold border border-slate-200 hover:border-slate-400 shrink-0 flex items-center space-x-1.5 transition-all shadow-2xs"
+                >
+                  <Calendar className="w-3.5 h-3.5 text-slate-600" />
+                  <span>📅 Today's Day Order</span>
                 </button>
               </>
             )}
@@ -575,7 +564,6 @@ export const CollegeChatbot: React.FC<CollegeChatbotProps> = ({ onNavigate }) =>
                 key={msg.id}
                 className={`flex flex-col ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}
               >
-                {/* Bubble Container */}
                 <div 
                   className={`max-w-[92%] sm:max-w-[85%] rounded-2xl p-3.5 text-xs sm:text-sm leading-relaxed ${
                     msg.sender === 'user'
@@ -583,7 +571,7 @@ export const CollegeChatbot: React.FC<CollegeChatbotProps> = ({ onNavigate }) =>
                       : 'bg-white text-slate-800 rounded-tl-xs border border-slate-200/90 shadow-sm'
                   }`}
                 >
-                  {/* Category Pill for Advisor */}
+                  {/* Category Pill & Actions for Advisor */}
                   {msg.sender === 'bot' && (
                     <div className="mb-2 flex items-center justify-between border-b border-slate-100 pb-1.5">
                       <div className="flex items-center space-x-1.5">
@@ -592,7 +580,6 @@ export const CollegeChatbot: React.FC<CollegeChatbotProps> = ({ onNavigate }) =>
                           {msg.category || (lang === 'ta' ? "மதுரைக் கல்லூரி மாணவர் வழிகாட்டி" : "The Madura College Advisor")}
                         </span>
                       </div>
-                      {/* Action buttons (Copy & Speak) */}
                       <div className="flex items-center space-x-1">
                         <button
                           onClick={() => handleSpeak(msg.id, msg.text)}
@@ -620,12 +607,35 @@ export const CollegeChatbot: React.FC<CollegeChatbotProps> = ({ onNavigate }) =>
                     </div>
                   )}
 
-                  {/* Render content cleanly with Markdown styles */}
-                  <div className="whitespace-pre-wrap font-sans space-y-1.5 text-slate-700">
+                  {/* Principal / Leadership Image Card inside chat when applicable */}
+                  {msg.sender === 'bot' && msg.image && (
+                    <div className="mb-3 flex items-center space-x-3 p-2.5 rounded-xl bg-gradient-to-r from-navy-surface to-amber-50/70 border border-amber-300/60 shadow-2xs">
+                      <img
+                        src={msg.image}
+                        alt={msg.imageCaption || 'The Madura College Leadership'}
+                        className="w-14 h-16 rounded-xl object-cover object-top border-2 border-white shadow-sm shrink-0"
+                      />
+                      <div className="min-w-0">
+                        {msg.imageCaption && (
+                          <p className="text-xs sm:text-sm font-extrabold text-navy truncate">
+                            {msg.imageCaption}
+                          </p>
+                        )}
+                        {msg.imageSubcaption && (
+                          <p className="text-[11px] font-semibold text-amber-800 leading-snug mt-0.5">
+                            {msg.imageSubcaption}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Message Body with clean Markdown formatting */}
+                  <div className={`whitespace-pre-wrap font-sans space-y-1.5 ${msg.sender === 'user' ? 'text-white' : 'text-slate-700'}`}>
                     {msg.text.split('\n').map((line, lIdx) => {
                       if (line.startsWith('**') && line.endsWith('**')) {
                         return (
-                          <p key={lIdx} className="font-bold text-slate-900 mt-1">
+                          <p key={lIdx} className={`font-bold mt-1 ${msg.sender === 'user' ? 'text-white' : 'text-slate-900'}`}>
                             {line.replace(/\*\*/g, '')}
                           </p>
                         );
@@ -659,7 +669,7 @@ export const CollegeChatbot: React.FC<CollegeChatbotProps> = ({ onNavigate }) =>
                         <p key={lIdx} className={line.trim() === '' ? 'h-1' : 'leading-relaxed'}>
                           {parts.map((p, pIdx) => {
                             if (p.startsWith('**') && p.endsWith('**')) {
-                              return <strong key={pIdx} className="font-bold text-slate-900">{p.slice(2, -2)}</strong>;
+                              return <strong key={pIdx} className={`font-bold ${msg.sender === 'user' ? 'text-white' : 'text-slate-900'}`}>{p.slice(2, -2)}</strong>;
                             }
                             return p;
                           })}
@@ -668,7 +678,7 @@ export const CollegeChatbot: React.FC<CollegeChatbotProps> = ({ onNavigate }) =>
                     })}
                   </div>
 
-                  {/* Dynamic Follow-Up Chips / Language Selection Buttons */}
+                  {/* Dynamic Follow-Up Chips */}
                   {msg.sender === 'bot' && msg.suggestedFollowUps && msg.suggestedFollowUps.length > 0 && (
                     <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap gap-1.5">
                       <span className="w-full text-[10px] font-semibold text-slate-400 flex items-center space-x-1 mb-0.5">
@@ -676,7 +686,7 @@ export const CollegeChatbot: React.FC<CollegeChatbotProps> = ({ onNavigate }) =>
                         <span>
                           {msg.isLanguagePrompt 
                             ? (lang === 'ta' ? "மொழியைத் தேர்ந்தெடுக்கவும்:" : "Select your conversation language:") 
-                            : (lang === 'ta' ? "தொடர்புடைய கேள்விகள்:" : "Suggested Follow-Ups:")}
+                            : (lang === 'ta' ? "அடுத்து கேட்கக்கூடியவை:" : "Ask Next:")}
                         </span>
                       </span>
                       {msg.suggestedFollowUps.map((chip, cIdx) => (
@@ -712,7 +722,7 @@ export const CollegeChatbot: React.FC<CollegeChatbotProps> = ({ onNavigate }) =>
                 <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse delay-100"></span>
                 <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse delay-200"></span>
                 <span className="text-xs font-sans text-slate-400 ml-1">
-                  {lang === 'ta' ? "பதிலைத் தேடுகிறது..." : "Campus Advisor is searching..."}
+                  {lang === 'ta' ? "பதிலைத் தயாரிக்கிறது..." : "Campus Advisor is thinking..."}
                 </span>
               </div>
             )}
@@ -734,8 +744,8 @@ export const CollegeChatbot: React.FC<CollegeChatbotProps> = ({ onNavigate }) =>
                     isListening 
                       ? (lang === 'ta' ? "கேட்கிறது... தமிழில் பேசவும்" : "Listening... Speak now")
                       : (lang === 'ta' 
-                          ? "SF நேரம், பாடங்கள், வருகைப்பதிவு குறித்து கேளுங்கள்..." 
-                          : "Ask in English or தமிழில் கேளுங்கள் (SF timings, courses)...")
+                          ? "கேளுங்கள்: முதல்வர், Retest, பஸ் பாஸ், SF நேரம்..." 
+                          : "Ask about Principal, Coordinators, Retest, Bus Pass, HODs...")
                   }
                   className={`w-full pl-3.5 pr-10 py-2.5 rounded-2xl border text-xs sm:text-sm font-medium transition-all shadow-xs ${
                     isListening
@@ -777,8 +787,8 @@ export const CollegeChatbot: React.FC<CollegeChatbotProps> = ({ onNavigate }) =>
             <div className="mt-1.5 px-1 flex items-center justify-between text-[10px] text-slate-400 font-sans">
               <span>
                 {lang === 'ta' 
-                  ? <>அனுப்ப <strong>Enter</strong> அழுத்தவும் • முயற்சி செய்க: <em>"SF நேரம்"</em> அல்லது <em>"சுயநிதி"</em></>
-                  : <>Press <strong>Enter</strong> to send • Try: <em>"time for self finance"</em> or <em>"தமிழ்"</em></>
+                  ? <>அனுப்ப <strong>Enter</strong> அழுத்தவும் • முயற்சி: <em>"முதல்வர் யார்?"</em> அல்லது <em>"Retest"</em></>
+                  : <>Press <strong>Enter</strong> to send • Try: <em>"Principal"</em>, <em>"CS HOD"</em>, or <em>"தமிழ்"</em></>
                 }
               </span>
               <span className="hidden sm:inline">The Madura College (Autonomous)</span>

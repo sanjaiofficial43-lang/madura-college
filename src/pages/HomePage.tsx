@@ -13,6 +13,27 @@ import {
   RECRUITERS, PROSPECTUS_LINKS, PROGRAMMES, MILESTONES 
 } from '../data/collegeData';
 
+// Pure continuous scroll-shaping curve for mobile vertical deck (reversible on upward scroll)
+const getShapedMobileCourseIndex = (progress: number, total: number): number => {
+  if (total <= 1) return 0;
+  const clamped = Math.max(0, Math.min(1, progress));
+  const scaled = clamped * (total - 1);
+  const segIdx = Math.min(total - 2, Math.floor(scaled));
+  const localT = scaled - segIdx;
+  const dwell = 0.1;
+
+  let easedT = 0;
+  if (localT <= dwell) {
+    easedT = 0;
+  } else if (localT >= 1 - dwell) {
+    easedT = 1;
+  } else {
+    const normalized = (localT - dwell) / (1 - 2 * dwell);
+    easedT = normalized * normalized * (3 - 2 * normalized);
+  }
+  return segIdx + easedT;
+};
+
 interface HomePageProps {
   onNavigate: (page: PageId) => void;
   onOpenPortals: () => void;
@@ -22,17 +43,24 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenPortals })
   const [activeProgrammeTab, setActiveProgrammeTab] = useState<'UG' | 'PG' | 'Ph.D.'>('UG');
   const [selectedMilestone, setSelectedMilestone] = useState(0);
 
-  // Scroll-pinned course slider state & refs (Horizontal on PC, Vertical on Mobile)
+  // Scroll-pinned course slider state & refs (PC: Horizontal c633e27, Mobile: Apple-style vertical deck)
   const courseSectionRef = useRef<HTMLElement>(null);
   const courseStickyRef = useRef<HTMLDivElement>(null);
   const courseViewportRef = useRef<HTMLDivElement>(null);
   const courseTrackRef = useRef<HTMLDivElement>(null);
   const [slideOffset, setSlideOffset] = useState(0);
   const [maxSlideScroll, setMaxSlideScroll] = useState(0);
+  const [mobileScrollProgress, setMobileScrollProgress] = useState(0);
+  const [mobileStageHeight, setMobileStageHeight] = useState(364);
   const [stickyTopPx, setStickyTopPx] = useState(130);
   const [stickyPanelHeight, setStickyPanelHeight] = useState(0);
   const [isMobileSlider, setIsMobileSlider] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false
   );
   const [isDraggingCourses, setIsDraggingCourses] = useState(false);
   const dragStateRef = useRef<{ startPos: number; lastPos: number }>({
@@ -41,10 +69,13 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenPortals })
   });
 
   const filteredProgrammes = PROGRAMMES.filter(p => p.level === activeProgrammeTab);
-  const isPinnedActive = maxSlideScroll > 40;
+  const totalProgrammes = filteredProgrammes.length;
+  const isPinnedActive = isMobileSlider
+    ? !prefersReducedMotion && totalProgrammes > 1
+    : maxSlideScroll > 40;
   const scrollRunway = isPinnedActive
     ? isMobileSlider
-      ? Math.max(550, Math.min(1750, Math.round(maxSlideScroll * 0.8)))
+      ? Math.max(380, (totalProgrammes - 1) * 380)
       : Math.max(700, Math.min(2000, Math.round(maxSlideScroll * 0.85)))
     : 0;
 
@@ -59,16 +90,32 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenPortals })
     if (courseStickyRef.current) {
       setStickyPanelHeight(courseStickyRef.current.offsetHeight);
     }
-    if (!courseViewportRef.current || !courseTrackRef.current) return 0;
+    if (!courseViewportRef.current) return 0;
 
-    const max = mobile
-      ? Math.max(0, courseTrackRef.current.scrollHeight - courseViewportRef.current.clientHeight)
-      : Math.max(0, courseTrackRef.current.scrollWidth - courseViewportRef.current.clientWidth);
+    if (mobile) {
+      const stageH = courseViewportRef.current.clientHeight;
+      if (stageH > 0) setMobileStageHeight(stageH);
+      setMaxSlideScroll(0);
+      return 0;
+    }
+
+    if (!courseTrackRef.current) return 0;
+    const max = Math.max(0, courseTrackRef.current.scrollWidth - courseViewportRef.current.clientWidth);
     setMaxSlideScroll(max);
     return max;
   }, []);
 
-  // Recalculate slider bounds, navbar offset, and sticky panel height on tab change or resize
+  // Track prefers-reduced-motion preference changes dynamically
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setPrefersReducedMotion(mq.matches);
+    const onMotionChange = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
+    mq.addEventListener('change', onMotionChange);
+    return () => mq.removeEventListener('change', onMotionChange);
+  }, []);
+
+  // Recalculate slider bounds, navbar offset, and sticky/stage heights on resize & tab change
   useEffect(() => {
     const rafId = requestAnimationFrame(() => {
       const max = measureLayout();
@@ -79,16 +126,28 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenPortals })
       setSlideOffset((prev) => Math.min(prev, max));
     };
     window.addEventListener('resize', handleResize);
+    window.visualViewport?.addEventListener('resize', handleResize);
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(handleResize);
+      if (courseStickyRef.current) observer.observe(courseStickyRef.current);
+      if (courseViewportRef.current) observer.observe(courseViewportRef.current);
+    }
+
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', handleResize);
+      window.visualViewport?.removeEventListener('resize', handleResize);
+      observer?.disconnect();
     };
-  }, [activeProgrammeTab, measureLayout]);
+  }, [activeProgrammeTab, isMobileSlider, prefersReducedMotion, measureLayout]);
 
   // Reset slide to start of pinned runway when switching UG / PG / Ph.D. tab
   const handleTabChange = (tab: 'UG' | 'PG' | 'Ph.D.') => {
     setActiveProgrammeTab(tab);
     setSlideOffset(0);
+    setMobileScrollProgress(0);
     if (courseSectionRef.current) {
       const outerRect = courseSectionRef.current.getBoundingClientRect();
       if (outerRect.top < stickyTopPx) {
@@ -98,17 +157,33 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenPortals })
     }
   };
 
-  // Drive course slide (horizontal on PC, vertical on mobile) across the pinned sticky runway
+  // Synchronize course animation directly with scroll across the pinned sticky runway
   useEffect(() => {
     let ticking = false;
 
     const updateSlideOnScroll = () => {
       ticking = false;
-      if (!courseSectionRef.current || !courseViewportRef.current || !courseTrackRef.current) return;
+      if (!courseSectionRef.current || !courseViewportRef.current) return;
       const mobile = window.innerWidth < 768;
-      const max = mobile
-        ? Math.max(0, courseTrackRef.current.scrollHeight - courseViewportRef.current.clientHeight)
-        : Math.max(0, courseTrackRef.current.scrollWidth - courseViewportRef.current.clientWidth);
+
+      if (mobile) {
+        if (prefersReducedMotion || totalProgrammes <= 1) {
+          setMobileScrollProgress(0);
+          return;
+        }
+        const outerRect = courseSectionRef.current.getBoundingClientRect();
+        const panelH = courseStickyRef.current ? courseStickyRef.current.offsetHeight : stickyPanelHeight;
+        const totalH = courseSectionRef.current.offsetHeight;
+        const runway = totalH > panelH + 20 ? totalH - panelH : scrollRunway;
+        if (runway <= 1) return;
+        const distancePastPin = stickyTopPx - outerRect.top;
+        const clampedProgress = Math.max(0, Math.min(1, distancePastPin / runway));
+        setMobileScrollProgress(clampedProgress);
+        return;
+      }
+
+      if (!courseTrackRef.current) return;
+      const max = Math.max(0, courseTrackRef.current.scrollWidth - courseViewportRef.current.clientWidth);
       setMaxSlideScroll(max);
       if (max <= 40) {
         setSlideOffset(0);
@@ -132,10 +207,11 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenPortals })
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
+    updateSlideOnScroll();
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [activeProgrammeTab, stickyTopPx, stickyPanelHeight]);
+  }, [activeProgrammeTab, stickyTopPx, stickyPanelHeight, prefersReducedMotion, totalProgrammes, scrollRunway]);
 
-  // Helper to sync manual slide jumps (arrows/dots) directly with pinned scroll runway
+  // Helper to sync manual slide jumps (desktop arrows/dots) directly with pinned scroll runway
   const jumpToSlideOffset = (targetOffset: number) => {
     const max = measureLayout();
     if (max <= 0) return;
@@ -153,12 +229,30 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenPortals })
     }
   };
 
+  // Helper to scroll smoothly to a specific course on mobile vertical deck
+  const jumpMobileToIndex = (targetIdx: number) => {
+    if (!isPinnedActive || !courseSectionRef.current || !courseStickyRef.current || totalProgrammes <= 1) return;
+    const clampedIdx = Math.max(0, Math.min(totalProgrammes - 1, targetIdx));
+    const outerRect = courseSectionRef.current.getBoundingClientRect();
+    const runway = Math.max(1, courseSectionRef.current.offsetHeight - courseStickyRef.current.offsetHeight);
+    const pinStartPageY = window.scrollY + outerRect.top - stickyTopPx;
+    const targetProgress = clampedIdx / (totalProgrammes - 1);
+    const targetPageY = Math.max(0, pinStartPageY + targetProgress * runway);
+    window.scrollTo({ top: targetPageY, behavior: 'smooth' });
+  };
+
+  const shapedMobileIndex = getShapedMobileCourseIndex(mobileScrollProgress, totalProgrammes);
+  const activeMobileCourseIdx = Math.max(0, Math.min(totalProgrammes - 1, Math.round(shapedMobileIndex)));
+
   const stepSlide = (direction: 'prev' | 'next') => {
+    if (isMobileSlider) {
+      const nextIdx = direction === 'next' ? activeMobileCourseIdx + 1 : activeMobileCourseIdx - 1;
+      jumpMobileToIndex(nextIdx);
+      return;
+    }
     const max = measureLayout();
     if (max <= 0) return;
-    const stepSize = isMobileSlider
-      ? 304 // 288px card + 16px vertical gap
-      : courseViewportRef.current
+    const stepSize = courseViewportRef.current
       ? Math.max(320, Math.min(450, courseViewportRef.current.clientWidth * 0.72))
       : 420;
     const nextTarget = direction === 'next' ? slideOffset + stepSize : slideOffset - stepSize;
@@ -174,21 +268,19 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenPortals })
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (maxSlideScroll <= 40) return;
+    if (isMobileSlider || maxSlideScroll <= 40) return;
     if ((e.target as HTMLElement).closest('button, a')) return;
     setIsDraggingCourses(true);
-    const pos = isMobileSlider ? e.clientY : e.clientX;
     dragStateRef.current = {
-      startPos: pos,
-      lastPos: pos,
+      startPos: e.clientX,
+      lastPos: e.clientX,
     };
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDraggingCourses || !courseSectionRef.current || !courseStickyRef.current || maxSlideScroll <= 0) return;
-    const pos = isMobileSlider ? e.clientY : e.clientX;
-    const delta = dragStateRef.current.lastPos - pos;
-    dragStateRef.current.lastPos = pos;
+    if (isMobileSlider || !isDraggingCourses || !courseSectionRef.current || !courseStickyRef.current || maxSlideScroll <= 0) return;
+    const delta = dragStateRef.current.lastPos - e.clientX;
+    dragStateRef.current.lastPos = e.clientX;
     const runway = Math.max(1, courseSectionRef.current.offsetHeight - courseStickyRef.current.offsetHeight);
     window.scrollBy({ top: (delta / maxSlideScroll) * runway, behavior: 'auto' });
   };
@@ -199,7 +291,76 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenPortals })
     }
   };
 
-  const slideProgressPct = maxSlideScroll > 0 ? Math.round((slideOffset / maxSlideScroll) * 100) : 100;
+  const slideProgressPct = isMobileSlider
+    ? Math.round(mobileScrollProgress * 100)
+    : maxSlideScroll > 0
+    ? Math.round((slideOffset / maxSlideScroll) * 100)
+    : 100;
+
+  const renderProgrammeCardInner = (prog: (typeof PROGRAMMES)[number], compactMobile = false) => (
+    <>
+      <div>
+        {/* Subject-Specific Discipline Background Image */}
+        <div className={`${compactMobile ? 'h-28' : 'h-36'} overflow-hidden relative border-b border-slate-200`}>
+          <img
+            src={prog.image}
+            alt={prog.name}
+            draggable={false}
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-navy-dark/95 via-navy-dark/40 to-black/30"></div>
+
+          <div className="absolute top-2 left-2.5 right-2.5 flex items-center justify-between">
+            <span className="px-2 py-0.5 rounded bg-navy text-gold font-mono font-bold text-[10px] md:text-[11px] uppercase shadow-sm border border-gold/40">
+              {prog.stream}
+            </span>
+            <span className="px-2 py-0.5 rounded bg-white/95 text-navy font-mono font-bold text-[10px] shadow-sm">
+              {prog.duration}
+            </span>
+          </div>
+
+          <div className="absolute bottom-2 left-2.5 right-2.5">
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-gold text-navy font-black tracking-wider uppercase mb-0.5 inline-block shadow-xs">
+              {prog.code}
+            </span>
+            <h3 className={`${compactMobile ? 'text-base' : 'text-lg'} font-bold font-display text-white drop-shadow leading-snug`}>
+              {prog.name}
+            </h3>
+          </div>
+        </div>
+
+        <div className={`${compactMobile ? 'p-3 space-y-1.5' : 'p-4 space-y-2.5'}`}>
+          <span className="text-[10px] md:text-[11px] font-mono font-bold text-navy bg-slate-100 px-2 py-0.5 rounded border border-slate-200 inline-block max-w-full truncate">
+            {prog.department}
+          </span>
+
+          <p className={`${compactMobile ? 'text-[11px] leading-snug' : 'text-xs leading-relaxed'} text-slate-800 font-medium line-clamp-2`}>
+            {prog.description}
+          </p>
+
+          <div className={`bg-slate-50 ${compactMobile ? 'p-1.5' : 'p-2'} rounded-lg border border-slate-200 text-xs`}>
+            <span className="font-bold text-navy font-mono block text-[9px] md:text-[10px] uppercase">Eligibility:</span>
+            <p className={`${compactMobile ? 'text-[10px] line-clamp-1' : 'text-[11px] line-clamp-2'} text-slate-900 font-semibold mt-0.5`}>
+              {prog.eligibility}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className={`${compactMobile ? 'px-3.5 py-2' : 'px-4 py-2.5'} border-t border-slate-100 flex items-center justify-between bg-slate-50/60`}>
+        <span className="text-[11px] md:text-xs font-mono font-extrabold text-navy">
+          {prog.seats ? `${prog.seats} Sanctioned Seats` : 'Research Quota'}
+        </span>
+        <button
+          onClick={() => onNavigate('admissions')}
+          className={`${compactMobile ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'} rounded-lg bg-navy hover:bg-gold hover:text-navy text-white font-bold font-mono uppercase transition-all shadow-xs flex items-center space-x-1`}
+        >
+          <span>Apply Now</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    </>
+  );
 
   return (
     <div className="w-full bg-surface-alt">
@@ -547,7 +708,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenPortals })
       </section>
 
       {/* =========================================================================
-          6. ACADEMIC PROGRAMMES EXPLORER (PC: Horizontal Left, Mobile: Vertical Up-Down)
+          6. ACADEMIC PROGRAMMES EXPLORER (PC: Horizontal Left, Mobile: Apple Vertical Scroll Deck)
       ========================================================================== */}
       <section
         ref={courseSectionRef}
@@ -561,13 +722,13 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenPortals })
         <div
           ref={courseStickyRef}
           style={isPinnedActive ? { top: `${stickyTopPx}px` } : undefined}
-          className={`${isPinnedActive ? 'sticky z-20 bg-surface-alt' : ''} py-3 md:py-6 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto`}
+          className={`${isPinnedActive ? 'sticky z-20 bg-surface-alt' : ''} py-2.5 md:py-6 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto`}
         >
-          <div className="text-center max-w-2xl mx-auto mb-3 md:mb-4 space-y-1">
+          <div className="text-center max-w-2xl mx-auto mb-2.5 md:mb-4 space-y-1">
             <span className="text-[11px] sm:text-xs font-mono font-bold uppercase text-navy tracking-widest">
               Degree Curriculum & Syllabi
             </span>
-            <h2 className="text-xl sm:text-3xl font-display font-extrabold text-navy leading-tight">
+            <h2 className="text-lg sm:text-3xl font-display font-extrabold text-navy leading-tight">
               Undergraduate, Postgraduate & Ph.D. Courses
             </h2>
             <p className="text-[11px] sm:text-sm text-slate-600 hidden sm:block">
@@ -595,17 +756,23 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenPortals })
           <div className="flex items-center justify-between gap-2 mb-2 md:mb-3 px-1">
             <div className="flex items-center space-x-2 text-[11px] sm:text-xs text-slate-600 font-medium">
               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-navy-surface text-navy font-bold border border-navy/15">
-                {filteredProgrammes.length} {activeProgrammeTab} Courses
+                {isMobileSlider && isPinnedActive
+                  ? `${String(activeMobileCourseIdx + 1).padStart(2, '0')} / ${String(totalProgrammes).padStart(2, '0')} • ${activeProgrammeTab}`
+                  : `${totalProgrammes} ${activeProgrammeTab} Courses`}
               </span>
               <span className="hidden sm:inline">
                 {isPinnedActive
                   ? isMobileSlider
-                    ? 'Scroll down to slide courses vertically'
+                    ? 'Scroll to glide courses bottom-to-top'
                     : 'Scroll down to glide through every course, or drag / use arrows'
                   : 'Showing all programmes in this level'}
               </span>
               <span className="sm:hidden">
-                {isPinnedActive ? 'Scroll to slide ↑↓' : ''}
+                {isPinnedActive
+                  ? 'Scroll ↑↓'
+                  : prefersReducedMotion
+                  ? 'Reduced motion'
+                  : ''}
               </span>
             </div>
 
@@ -614,10 +781,10 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenPortals })
                 <button
                   type="button"
                   onClick={() => stepSlide('prev')}
-                  disabled={slideOffset <= 2}
+                  disabled={isMobileSlider ? mobileScrollProgress <= 0.005 : slideOffset <= 2}
                   aria-label="Previous course slide"
                   className={`p-1.5 rounded-full border transition-all ${
-                    slideOffset <= 2
+                    (isMobileSlider ? mobileScrollProgress <= 0.005 : slideOffset <= 2)
                       ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
                       : 'bg-white text-navy border-slate-300 hover:bg-navy hover:text-white hover:border-navy shadow-xs active:scale-95'
                   }`}
@@ -627,10 +794,10 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenPortals })
                 <button
                   type="button"
                   onClick={() => stepSlide('next')}
-                  disabled={slideOffset >= maxSlideScroll - 2}
+                  disabled={isMobileSlider ? mobileScrollProgress >= 0.995 : slideOffset >= maxSlideScroll - 2}
                   aria-label="Next course slide"
                   className={`p-1.5 rounded-full border transition-all ${
-                    slideOffset >= maxSlideScroll - 2
+                    (isMobileSlider ? mobileScrollProgress >= 0.995 : slideOffset >= maxSlideScroll - 2)
                       ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
                       : 'bg-white text-navy border-slate-300 hover:bg-navy hover:text-white hover:border-navy shadow-xs active:scale-95'
                   }`}
@@ -641,121 +808,125 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenPortals })
             )}
           </div>
 
-          {/* Sliding Track Viewport: Vertical card window on mobile (< md), horizontal marquee window on PC (md+) */}
-          <div
-            ref={courseViewportRef}
-            onWheel={handleCourseWheel}
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerUp}
-            onPointerLeave={handlePointerUp}
-            className={`relative overflow-hidden py-1 select-none h-[296px] md:h-auto ${
-              isPinnedActive ? (isDraggingCourses ? 'cursor-grabbing' : 'cursor-grab') : ''
-            }`}
-          >
+          {/* Mobile: Apple-style Bottom-to-Top Pinned Vertical Deck (Reduced-Motion: static vertical stack) */}
+          {isMobileSlider ? (
+            prefersReducedMotion ? (
+              <div ref={courseViewportRef} className="flex flex-col gap-4 py-1">
+                {filteredProgrammes.map((prog) => (
+                  <div
+                    key={prog.id}
+                    className="w-full overflow-hidden rounded-2xl border-2 border-slate-200 flex flex-col justify-between bg-white shadow-sm"
+                  >
+                    {renderProgrammeCardInner(prog, true)}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div
+                ref={courseViewportRef}
+                className="relative overflow-hidden h-[clamp(320px,46dvh,388px)] touch-pan-y select-none"
+              >
+                {/* Top & bottom portal edge feathers */}
+                <div className="pointer-events-none absolute top-0 left-0 right-0 h-5 bg-gradient-to-b from-surface-alt to-transparent z-40" />
+                <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-5 bg-gradient-to-t from-surface-alt to-transparent z-40" />
+
+                {filteredProgrammes.map((prog, idx) => {
+                  const rel = idx - shapedMobileIndex;
+                  const absRel = Math.abs(rel);
+                  const isCardVisible = absRel < 1.06;
+                  const stageTravelPx = mobileStageHeight + 28;
+                  const cardY = rel * stageTravelPx;
+                  const cardOpacity =
+                    absRel <= 0.55 ? 1 : Math.max(0, 1 - (absRel - 0.55) / 0.45);
+                  const isCenteredFocus = absRel < 0.16;
+
+                  return (
+                    <div
+                      key={prog.id}
+                      style={{
+                        transform: `translate3d(0, calc(-50% + ${cardY.toFixed(2)}px), 0)`,
+                        opacity: cardOpacity,
+                        zIndex: Math.round(30 - absRel * 10),
+                        visibility: isCardVisible ? 'visible' : 'hidden',
+                        pointerEvents: absRel < 0.3 ? 'auto' : 'none',
+                        willChange: isCardVisible ? 'transform, opacity' : 'auto',
+                        backfaceVisibility: 'hidden',
+                        WebkitBackfaceVisibility: 'hidden',
+                      }}
+                      className={`absolute inset-x-0 top-1/2 overflow-hidden rounded-2xl border-2 flex flex-col justify-between bg-white group ${
+                        isCenteredFocus
+                          ? 'border-gold shadow-xl'
+                          : 'border-slate-200 shadow-md'
+                      }`}
+                    >
+                      {renderProgrammeCardInner(prog, true)}
+                    </div>
+                  );
+                })}
+              </div>
+            )
+          ) : (
+            /* Desktop (md+): Exact preserved horizontal scroll-pinned marquee */
             <div
-              ref={courseTrackRef}
-              style={{
-                transform: isMobileSlider
-                  ? `translate3d(0, -${slideOffset}px, 0)`
-                  : `translate3d(-${slideOffset}px, 0, 0)`,
-              }}
-              className={`flex flex-col md:flex-row gap-4 md:gap-6 will-change-transform ${
-                isDraggingCourses ? 'transition-none' : 'transition-transform duration-150 ease-out'
+              ref={courseViewportRef}
+              onWheel={handleCourseWheel}
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
+              onPointerLeave={handlePointerUp}
+              className={`relative overflow-hidden py-1 select-none ${
+                isPinnedActive ? (isDraggingCourses ? 'cursor-grabbing' : 'cursor-grab') : ''
               }`}
             >
-              {filteredProgrammes.map((prog) => (
-                <div
-                  key={prog.id}
-                  className="w-full md:w-[370px] lg:w-[425px] h-[288px] md:h-auto shrink-0 clean-card overflow-hidden rounded-2xl border-2 border-slate-200 hover:border-gold hover:shadow-xl transition-all duration-300 flex flex-col justify-between group bg-white"
-                >
-                  <div>
-                    {/* Subject-Specific Discipline Background Image */}
-                    <div className="h-28 md:h-36 overflow-hidden relative border-b border-slate-200">
-                      <img
-                        src={prog.image}
-                        alt={prog.name}
-                        draggable={false}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-navy-dark/95 via-navy-dark/40 to-black/30"></div>
-                      
-                      <div className="absolute top-2 left-2.5 right-2.5 flex items-center justify-between">
-                        <span className="px-2 py-0.5 rounded bg-navy text-gold font-mono font-bold text-[10px] md:text-[11px] uppercase shadow-sm border border-gold/40">
-                          {prog.stream}
-                        </span>
-                        <span className="px-2 py-0.5 rounded bg-white/95 text-navy font-mono font-bold text-[10px] shadow-sm">
-                          {prog.duration}
-                        </span>
-                      </div>
-
-                      <div className="absolute bottom-2 left-2.5 right-2.5">
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-gold text-navy font-black tracking-wider uppercase mb-0.5 inline-block shadow-xs">
-                          {prog.code}
-                        </span>
-                        <h3 className="text-sm sm:text-base md:text-lg font-bold font-display text-white drop-shadow leading-snug">
-                          {prog.name}
-                        </h3>
-                      </div>
-                    </div>
-
-                    <div className="p-3 md:p-4 space-y-1.5 md:space-y-2.5">
-                      <span className="text-[10px] md:text-[11px] font-mono font-bold text-navy bg-slate-100 px-2 py-0.5 rounded border border-slate-200 inline-block">
-                        {prog.department}
-                      </span>
-                      
-                      <p className="text-[11px] md:text-xs text-slate-800 leading-snug md:leading-relaxed font-medium line-clamp-2">
-                        {prog.description}
-                      </p>
-
-                      <div className="bg-slate-50 p-1.5 md:p-2 rounded-lg border border-slate-200 text-xs">
-                        <span className="font-bold text-navy font-mono block text-[9px] md:text-[10px] uppercase">Eligibility:</span>
-                        <p className="text-[10px] md:text-[11px] text-slate-900 font-semibold mt-0.5 line-clamp-1 md:line-clamp-2">{prog.eligibility}</p>
-                      </div>
-                    </div>
+              <div
+                ref={courseTrackRef}
+                style={{
+                  transform: `translate3d(-${slideOffset}px, 0, 0)`,
+                }}
+                className={`flex flex-row gap-6 will-change-transform ${
+                  isDraggingCourses ? 'transition-none' : 'transition-transform duration-150 ease-out'
+                }`}
+              >
+                {filteredProgrammes.map((prog) => (
+                  <div
+                    key={prog.id}
+                    className="w-[370px] lg:w-[425px] h-auto shrink-0 clean-card overflow-hidden rounded-2xl border-2 border-slate-200 hover:border-gold hover:shadow-xl transition-all duration-300 flex flex-col justify-between group bg-white"
+                  >
+                    {renderProgrammeCardInner(prog, false)}
                   </div>
-
-                  <div className="px-3 md:px-4 py-2 md:py-2.5 border-t border-slate-100 flex items-center justify-between bg-slate-50/60">
-                    <span className="text-[11px] md:text-xs font-mono font-extrabold text-navy">
-                      {prog.seats ? `${prog.seats} Sanctioned Seats` : 'Research Quota'}
-                    </span>
-                    <button
-                      onClick={() => onNavigate('admissions')}
-                      className="px-2.5 md:px-3 py-1 md:py-1.5 rounded-lg bg-navy hover:bg-gold hover:text-navy text-white text-[11px] md:text-xs font-bold font-mono uppercase transition-all shadow-xs flex items-center space-x-1"
-                    >
-                      <span>Apply Now</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Scroll-Synced Progress Track & Clickable Slide Dots */}
           {isPinnedActive && (
-            <div className="mt-2.5 md:mt-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 px-1">
+            <div className="mt-2 md:mt-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 px-1">
               <div className="w-full sm:flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
                 <div
-                  style={{ width: `${Math.max(12, slideProgressPct)}%` }}
-                  className="h-full rounded-full bg-gradient-to-r from-navy via-navy-light to-gold transition-all duration-150"
+                  style={{ width: `${Math.max(8, slideProgressPct)}%` }}
+                  className={`h-full rounded-full bg-gradient-to-r from-navy via-navy-light to-gold ${
+                    isMobileSlider ? '' : 'transition-all duration-150'
+                  }`}
                 />
               </div>
               <div className="flex items-center space-x-1.5 shrink-0">
                 {filteredProgrammes.map((prog, idx) => {
+                  const activeIdx = isMobileSlider
+                    ? activeMobileCourseIdx
+                    : totalProgrammes > 1
+                    ? Math.round((slideOffset / maxSlideScroll) * (totalProgrammes - 1))
+                    : 0;
                   const targetPos =
-                    filteredProgrammes.length > 1
-                      ? (idx / (filteredProgrammes.length - 1)) * maxSlideScroll
-                      : 0;
-                  const activeIdx =
-                    filteredProgrammes.length > 1
-                      ? Math.round((slideOffset / maxSlideScroll) * (filteredProgrammes.length - 1))
-                      : 0;
+                    totalProgrammes > 1 ? (idx / (totalProgrammes - 1)) * maxSlideScroll : 0;
+
                   return (
                     <button
                       key={prog.id}
                       type="button"
-                      onClick={() => jumpToSlideOffset(targetPos)}
+                      onClick={() =>
+                        isMobileSlider ? jumpMobileToIndex(idx) : jumpToSlideOffset(targetPos)
+                      }
                       aria-label={`Slide to ${prog.name}`}
                       className={`h-2 rounded-full transition-all ${
                         activeIdx === idx ? 'w-6 bg-navy' : 'w-2 bg-slate-300 hover:bg-gold'
@@ -767,7 +938,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenPortals })
             </div>
           )}
 
-          <div className="mt-2.5 md:mt-4 text-center">
+          <div className="mt-2 md:mt-4 text-center">
             <button
               onClick={() => onNavigate('programmes')}
               className="px-5 md:px-6 py-2 rounded bg-navy hover:bg-navy-light text-white text-xs font-bold transition-all shadow"
